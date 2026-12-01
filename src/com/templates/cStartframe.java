@@ -21,11 +21,6 @@ public abstract class cStartframe extends JFrame{
 
     public cStartframe(){
     super();    
-    setSize(1280, 720);
-    setUndecorated(true);
-    setDefaultCloseOperation(cStartframe.EXIT_ON_CLOSE);
-    setLocationRelativeTo(null);
-    setLayout(null);
 
     latarbelakang.setBackground(cColor.BLUE);
     latarbelakang.setBounds(0, 0, 1280, 720);
@@ -45,7 +40,8 @@ public abstract class cStartframe extends JFrame{
    
     latarbelakang.add(tombolkeluarprogram);
     latarbelakang.add(kartumulai);
-    add(latarbelakang);
+    // jendela dengan tombol minimize / maximize / close bawaan Windows
+    cJendela.pasang(this, latarbelakang, cColor.BLUE);
    }
 
    public cStartframe(String judul){

@@ -11,6 +11,7 @@ import com.partials.cFont;
 
 public abstract class cDashboardframe extends JFrame {
     
+    public JPanel kanvas = new JPanel();
     public JPanel bilahsamping = new JPanel();
     public JPanel tajuk = new JPanel();
     public JPanel menuutama = new JPanel();
@@ -25,11 +26,8 @@ public abstract class cDashboardframe extends JFrame {
 
     public cDashboardframe(){
         super();
-        setSize(1280, 720);
-        setUndecorated(true);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setLayout(null);
-        setLocationRelativeTo(null);
+        // kanvas = "kertas" 1280x720 tempat semua komponen ditempel (layout null)
+        kanvas.setLayout(null);
 
         bilahsamping.setBackground(cColor.WHITE);
         bilahsamping.setBounds(0, 0, 230, 720);
@@ -80,9 +78,12 @@ public abstract class cDashboardframe extends JFrame {
     
         menuutama.add(namamenu);
         menuutama.add(kontenutama);
-        add(bilahsamping);
-        add(tajuk);
-        add(menuutama);
+        kanvas.add(bilahsamping);
+        kanvas.add(tajuk);
+        kanvas.add(menuutama);
+
+        // jendela dengan tombol minimize / maximize / close bawaan Windows
+        cJendela.pasang(this, kanvas, cColor.WHITE_GRAY);
        
 
 
