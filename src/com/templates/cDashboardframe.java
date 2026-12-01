@@ -5,20 +5,18 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import com.partials.cColor;
-import com.partials.cExitlink;
 import com.partials.cFont;
 
 
 public abstract class cDashboardframe extends JFrame {
     
-    public JPanel kanvas = new JPanel();
+    public cJendela.Kanvas kanvas = new cJendela.Kanvas();
     public JPanel bilahsamping = new JPanel();
     public JPanel tajuk = new JPanel();
     public JPanel menuutama = new JPanel();
     public JPanel kontenutama = new JPanel();
     public JLabel namaapp = new JLabel();
     public JLabel namabagian = new JLabel();
-    public cExitlink tombolkeluarprogram = new cExitlink(938);
     public JLabel namamenu = new JLabel();
    
     public JLabel copyright = new JLabel();
@@ -26,8 +24,6 @@ public abstract class cDashboardframe extends JFrame {
 
     public cDashboardframe(){
         super();
-        // kanvas = "kertas" 1280x720 tempat semua komponen ditempel (layout null)
-        kanvas.setLayout(null);
 
         bilahsamping.setBackground(cColor.WHITE);
         bilahsamping.setBounds(0, 0, 230, 720);
@@ -72,7 +68,6 @@ public abstract class cDashboardframe extends JFrame {
         bilahsamping.add(namaapp);
        
         tajuk.add(namabagian);
-        tajuk.add(tombolkeluarprogram);
        
         menuutama.add(copyright);
     
@@ -83,6 +78,7 @@ public abstract class cDashboardframe extends JFrame {
         kanvas.add(menuutama);
 
         // jendela dengan tombol minimize / maximize / close bawaan Windows
+        // semua tampilan ikut membesar/mengecil mengikuti ukuran jendela
         cJendela.pasang(this, kanvas, cColor.WHITE_GRAY);
        
 
