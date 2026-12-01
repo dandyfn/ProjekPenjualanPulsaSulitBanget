@@ -8,6 +8,7 @@ import java.sql.Statement;
 import javax.swing.table.DefaultTableModel;
 
 public class cModel {
+  private static final String JDBC_DRIVER = "com.mysql.jdbc.Driver" ;
     private static final String DB_URL = "jdbc:mysql://localhost:3006/dbbarang";
     private static final String USERNAME = "root";
     private static final String PASSWORD = "";
@@ -16,8 +17,9 @@ public class cModel {
     private static ResultSet resultSet;
     private static Statement statement;
     
-    private static void connection(){
+    private static void koneksi(){
         try {
+          Class.forName(JDBC_DRIVER);
              connection = DriverManager.getConnection(DB_URL, USERNAME, PASSWORD);
         } catch (Exception e) {
             // TODO: handle exception
@@ -31,7 +33,7 @@ public class cModel {
        
 
         try {
-            connection();
+            koneksi();
             statement = connection.createStatement();
             String queri = "select * from vwsaldomitra";
             ResultSet isidata = statement.executeQuery(queri);
@@ -55,7 +57,7 @@ public class cModel {
 
     public static int hitungsemuamitra()
   {
-    connection();
+    koneksi();
     int count = 0;
 
     try {
@@ -85,7 +87,7 @@ public class cModel {
 
   public static DefaultTableModel ambilmitratidakterferifikasi()
   {
-    connection();
+    koneksi();
     String[] dataHeader = {"ID Mitra", "Nama", "Email"};
     DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
 
@@ -120,7 +122,7 @@ public class cModel {
   
   public static int hitungmitratidakterverifikasi()
   {
-    connection();
+    koneksi();
     int count = 0;
 
     try {
@@ -150,7 +152,7 @@ public class cModel {
 
   public static DefaultTableModel ambilmitraterverifikasi()
   {
-    connection();
+    koneksi();
     
     String[] dataHeader = {"ID Mitra", "Nama Mitra", "Email Mitra"};
     DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -186,7 +188,7 @@ public class cModel {
   
 
     public static int hitungmitraterverifikasi(){
-        connection();
+        koneksi();
         int hasilhitung = 0;
         try {
 
@@ -207,12 +209,13 @@ public class cModel {
 
     public static DefaultTableModel ambilsemuasaldomitra()
     {
-      connection();
-  
-      String[] dataHeader = {"ID Saldo Mitra", "ID Mitra", "Nama", "Email", "Saldo"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
+     
+   koneksi();
+   String[] dataHeader = {"ID Saldo Mitra", "ID Mitra", "Nama", "Email", "Saldo"};
+   DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
   
       try {
+        
   
         // buat object statement yang ambil dari koneksi
         statement = connection.createStatement();
@@ -227,6 +230,8 @@ public class cModel {
         while( resultData.next() ){
           Object[] rowData = { resultData.getInt("idSaldoMitra"), resultData.getInt("idMitra"), resultData.getString("namaMitra"), resultData.getString("emailMitra"), resultData.getInt("saldoMitra") };
           tm.addRow(rowData);
+       
+
         }
         
         // close statement dan connectionion
@@ -243,7 +248,7 @@ public class cModel {
     
     public static boolean verifikasiemailmitra( String email )
     {
-      connection();
+      koneksi();
       boolean available = false;
   
       try {
@@ -275,7 +280,7 @@ public class cModel {
     
     public static boolean verifikasiakunmitra( String email, String password )
     {
-      connection();
+      koneksi();
       boolean available = false;
   
       try {
@@ -307,7 +312,7 @@ public class cModel {
   
     public static int ambildetailsalodmitra( int idMitra )
     {
-      connection();
+      koneksi();
   
       int saldo = 0;
   
@@ -342,7 +347,7 @@ public class cModel {
     // Customer static function
     public static DefaultTableModel ambilpelanggan()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Customer", "Nama Customer", "No HP", "Email"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -378,7 +383,7 @@ public class cModel {
   
     public static DefaultTableModel ambilpulsakuotpelanggan()
     {
-      connection();
+        koneksi();
       String[] dataHeader = {"ID Pulsa Kuota", "ID Customer", "Nama Customer", "No. Hp", "Pulsa", "Kuota"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
   
@@ -413,7 +418,7 @@ public class cModel {
     
     public static boolean verifikasinohppelanggan( String noHp )
     {
-      connection();
+      koneksi();
       boolean available = false;
   
       try {
@@ -445,7 +450,7 @@ public class cModel {
   
     public static boolean verifikasiakunpelanggan( String noHp, String password )
     {
-      connection();
+      koneksi();
       boolean available = false;
   
       try {
@@ -477,7 +482,7 @@ public class cModel {
   
     public static int hitungpelanggan()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -509,7 +514,7 @@ public class cModel {
     // Paket static function
     public static DefaultTableModel ambilsemuapaket()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Paket", "Nama Paket", "Kuota", "Harga", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -545,7 +550,7 @@ public class cModel {
   
     public static int hitungsemuapaket()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -575,7 +580,7 @@ public class cModel {
   
     public static DefaultTableModel ambilpaketaktif()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Paket", "Nama Paket", "Kuota", "Harga", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -611,7 +616,7 @@ public class cModel {
     
     public static DefaultTableModel ambilpaketaktifdaripelanggan()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Paket", "Nama Paket", "Kuota", "Harga"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -647,7 +652,7 @@ public class cModel {
   
     public static int hitungpaketaktif()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -677,7 +682,7 @@ public class cModel {
   
     public static DefaultTableModel ambilpakettidakaktif()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Paket", "Nama Paket", "Kuota", "Harga", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -713,7 +718,7 @@ public class cModel {
   
     public static int hitungpakettidakaktif()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -745,7 +750,7 @@ public class cModel {
     // Transaksi Paket function static
     public static DefaultTableModel ambilsemuatransaksipaket()
     {
-      connection();
+      koneksi();
       String[] dataUHeader = {"ID Transaksi Paket", "Customer", "No HP", "Paket", "Kuota", "Harga", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataUHeader);
   
@@ -780,7 +785,7 @@ public class cModel {
   
     public static DefaultTableModel ambilsemuatransaksipaketdaripelanggan( int idCustomer)
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"Nama Paket", "Kuota", "Harga", "Waktu Transaksi", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -816,7 +821,7 @@ public class cModel {
   
     public static int hitungsemuatransaksipaket()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -846,7 +851,7 @@ public class cModel {
   
     public static DefaultTableModel selesaikantransaksipaket()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Transaksi Paket", "Nama Customer", "No HP", "Nama Paket", "Kuota", "Harga", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -882,7 +887,7 @@ public class cModel {
   
     public static int hitungtransaksipaketselesai()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -912,7 +917,7 @@ public class cModel {
   
     public static DefaultTableModel undurtransaksipaket()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Transaksi Paket", "Nama Customer", "No HP", "Nama Paket", "Kuota", "Harga", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -948,7 +953,7 @@ public class cModel {
   
     public static int hitungtransaksipaketundur()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -980,7 +985,7 @@ public class cModel {
     // Transaksi Pulsa function static
     public static DefaultTableModel ambilsemuatraksaksipulsa()
     {
-      connection();
+      koneksi();
   
       String[] dataHeader = {"ID Transaksi Pulsa", "Customer", "No HP", "Pulsa", "Mitra", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -1016,7 +1021,7 @@ public class cModel {
   
     public static DefaultTableModel ambilsemuatransaksipulsadaripelanggan( int idCustomer )
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"Jumlah Pulsa", "Mitra", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -1050,7 +1055,7 @@ public class cModel {
   
     public static int hitungsemuatransaksipulsa()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -1080,7 +1085,7 @@ public class cModel {
   
     public static DefaultTableModel selesaikantransaksipulsa()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Transaksi Pulsa", "Nama Customer", "No HP", "Jumlah Pulsa", "Mitra", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -1115,7 +1120,7 @@ public class cModel {
   
     public static int hitungtransaksipulsaselesai()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -1145,7 +1150,7 @@ public class cModel {
   
     public static DefaultTableModel selesaikantransaksipulsaolehmitra( int idMitra )
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"Nama Customer", "No HP", "Jumlah Pulsa", "Waktu"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -1181,7 +1186,7 @@ public class cModel {
   
     public static int hitungtransaksipulsaselesaiolehmitra(int idMitra)
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -1211,7 +1216,7 @@ public class cModel {
   
     public static DefaultTableModel undurtransaksipulsa()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Transaksi Pulsa", "Nama Customer", "No HP", "Jumlah Pulsa", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -1247,7 +1252,7 @@ public class cModel {
   
     public static int hitungtansaksipulsaundur()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -1279,7 +1284,7 @@ public class cModel {
     // Transaksi Saldo function static
     public static DefaultTableModel ambilsemuatransaksisaldo()
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"ID Transaksi Saldo", "Nama Mitra", "Jumlah Saldo", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -1315,7 +1320,7 @@ public class cModel {
   
     public static DefaultTableModel ambilsemuatransaksisaldoolehmitra( int idMitra )
     {
-      connection();
+      koneksi();
       
       String[] dataHeader = {"Jumlah Saldo", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
@@ -1351,7 +1356,7 @@ public class cModel {
   
     public static int hitungsemuatransaksisaldo()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -1381,7 +1386,7 @@ public class cModel {
   
     public static DefaultTableModel selesaikantransaksisaldo()
     {
-      connection();
+      koneksi();
       String[] dataHeader = {"ID Transaksi Saldo", "Nama Mitra", "Jumlah Saldo", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
   
@@ -1416,7 +1421,7 @@ public class cModel {
   
     public static int hitungtransaksisaldoselesai()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -1446,7 +1451,7 @@ public class cModel {
   
     public static DefaultTableModel undurtransaksisaldo()
     {
-      connection();
+      koneksi();
       String[] dataHeader = {"ID Transaksi Saldo", "Nama Mitra", "Jumlah Saldo", "Waktu", "Status"};
       DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
   
@@ -1481,7 +1486,7 @@ public class cModel {
   
     public static int hitungtransaksisaldoundur()
     {
-      connection();
+      koneksi();
       int count = 0;
   
       try {
@@ -1513,7 +1518,7 @@ public class cModel {
     // Detail get Data
     public static Object[] ambildetailmitra( int idMitra )
     {
-      connection();
+      koneksi();
   
       Object rowData[] = new Object[3];
   
@@ -1548,7 +1553,7 @@ public class cModel {
     
     public static Object[] ambildetailpelanggan( int idCustomer )
     {
-      connection();
+      koneksi();
   
       Object rowData[] = new Object[4];
   
@@ -1584,7 +1589,7 @@ public class cModel {
     
     public static Object[] ambildetailpulsakuotapelanggan( int idCustomer )
     {
-      connection();
+      koneksi();
   
       Object[] pulsaKuota = new Object[2];
   
@@ -1616,7 +1621,7 @@ public class cModel {
   
     public static Object[] aambildetailpaket( int idPaket )
     {
-      connection();
+      koneksi();
   
       Object[] rowData = new Object[6];
   
@@ -1651,6 +1656,47 @@ public class cModel {
       return rowData;
   
     }
+
+
+
+
+    public static DefaultTableModel carisemuasaldomitra(String katakunci)
+    {
+      koneksi();
+  
+      String[] dataHeader = {"ID Saldo Mitra", "ID Mitra", "Nama", "Email", "Saldo"};
+      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
+  
+      try {
+  
+        // buat object statement yang ambil dari koneksi
+        statement = connection.createStatement();
+  
+        // query select
+        String query = "SELECT * FROM vwsaldomitra WHERE namaMitra LIKE '%" + katakunci + "%' OR emailMitra LIKE '%" + katakunci + "%' OR saldoMitra LIKE '%" + katakunci + "%'";
+  
+        // eksekusi query-nya
+        ResultSet resultData = statement.executeQuery(query);
+        
+        // looping pengisian DefaultTableModel
+        while( resultData.next() ){
+          Object[] rowData = { resultData.getInt("idSaldoMitra"), resultData.getInt("idMitra"), resultData.getString("namaMitra"), resultData.getString("emailMitra"), resultData.getInt("saldoMitra") };
+          tm.addRow(rowData);
+        }
+        
+        // close statement dan connectionion
+        statement.close();
+        connection.close();
+  
+      } catch (Exception e) {
+        e.printStackTrace();
+      }
+  
+      return tm;
+  
+    }
+    
+
 
 
 }

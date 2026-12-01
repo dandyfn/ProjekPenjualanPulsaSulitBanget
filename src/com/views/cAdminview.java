@@ -5,9 +5,10 @@ import com.program.cController;
 import com.program.cModel;
 
 import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
 import javax.swing.ButtonGroup;
 
-
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 public class cAdminview extends cDashboardframe{
@@ -327,7 +328,7 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
     refreshContent();
     menuDataMitra.aturbilahsisiaktif();
     namamenu.setText("Data Mitra");
-    
+ 
     tblDataDataMitra = new cTable(cModel.ambilsemuasaldomitra());
     tblDataDataMitra.getColumnModel().getColumn(0).setMinWidth(0);
     tblDataDataMitra.getColumnModel().getColumn(0).setMaxWidth(0);
@@ -336,6 +337,21 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
     tblDataDataMitra.getColumnModel().getColumn(1).setMaxWidth(0);
     tblDataDataMitra.getColumnModel().getColumn(1).setWidth(0);
     spDataDataMitra = new cScrollpane(tblDataDataMitra, 25, 120, 555, 310);
+
+  
+
+    txtCariDataMitra.addActionListener(new ActionListener() {
+      public void actionPerformed(ActionEvent ae){
+        String katakunci = txtCariDataMitra.getText();
+        tblDataDataMitra.setModel(cModel.carisemuasaldomitra(katakunci));
+        tblDataDataMitra.getColumnModel().getColumn(0).setMinWidth(0);
+        tblDataDataMitra.getColumnModel().getColumn(0).setMaxWidth(0);
+        tblDataDataMitra.getColumnModel().getColumn(0).setWidth(0);
+        tblDataDataMitra.getColumnModel().getColumn(1).setMinWidth(0);
+        tblDataDataMitra.getColumnModel().getColumn(1).setMaxWidth(0);
+        tblDataDataMitra.getColumnModel().getColumn(1).setWidth(0);
+      }
+    });
     kontenutama.add(labelDataMitra);
     kontenutama.add(labelCariDataMitra);
     kontenutama.add(txtCariDataMitra);

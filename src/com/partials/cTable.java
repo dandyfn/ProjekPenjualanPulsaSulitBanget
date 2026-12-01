@@ -1,9 +1,11 @@
 package com.partials;
 import javax.swing.JTable;
+import javax.swing.table.TableModel;
+
 
 public class cTable extends JTable {
 
-  public cTable(javax.swing.table.TableModel dm)
+  public cTable(TableModel dm)
   {
     super(dm);
     setFont( cFont.fontteksisi );
