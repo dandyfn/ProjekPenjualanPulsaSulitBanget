@@ -13,6 +13,9 @@ import com.partials.cLinkstart;
 import com.partials.cPasswordfield;
 import com.partials.cTextfield;
 import com.program.cController;
+import com.program.cModel;
+import javax.swing.JComponent;
+import javax.swing.JOptionPane;
 import com.templates.cStartframe;
 
 public class cStartview extends cStartframe {
@@ -113,8 +116,8 @@ public class cStartview extends cStartframe {
     private cErrorlabel sandiadminsalahmasuk = new cErrorlabel
     ("Kata sandi belum diisi atau salah", 0, 248, 450, true);
     private cBluebutton tomboladminmasuk = new cBluebutton("Masuk", 65, 282, 320);
-    private cLinkstart masukmitradarimasukadmin = new cLinkstart("Belum Punya Akun Mitra?", 322);
-    private cLinkstart daftarnmitradarimasukadmin = new cLinkstart("Sudah Punya Akun Mitra", 342);
+    private cLinkstart masukmitradarimasukadmin = new cLinkstart("Sudah Punya Akun Mitra?", 322);
+    private cLinkstart daftarnmitradarimasukadmin = new cLinkstart("Daftar Sebagai Mitra", 342);
     private cLinkstart daftarpelanggandarimasukadmin = new cLinkstart("Belum Punya Akun Pelanggan?", 362);
     private cLinkstart masukpelanggandarimasukadmin = new cLinkstart("Sudah Punya Akun Pelanggan", 382);
 
@@ -244,157 +247,245 @@ public class cStartview extends cStartframe {
             }
           
         });
+
+        // ==============================================================
+        // Listener tombol dipasang SEKALI di constructor.
+        // Dulu dipasang di dalam inisiasi...(), yang dipanggil ulang setiap
+        // klik, sehingga listener-nya terus berlipat ganda.
+        // ==============================================================
+        tombolpenggunamasuk.addActionListener(e -> prosesMasukPelanggan());
+        isisandipenggunamasuk.addActionListener(e -> prosesMasukPelanggan());
+        tombolpelanggandaftar.addActionListener(e -> prosesDaftarPelanggan());
+        tombolmitramasuk.addActionListener(e -> prosesMasukMitra());
+        isisandimitramasuk.addActionListener(e -> prosesMasukMitra());
+        tombolmitradaftar.addActionListener(e -> prosesDaftarMitra());
+        tomboladminmasuk.addActionListener(e -> prosesMasukAdmin());
+        isisandiadminmasuk.addActionListener(e -> prosesMasukAdmin());
     }
 
+    // ------------------------------------------------------------------
+    // helper kecil
+    // ------------------------------------------------------------------
+
+    private static boolean kosong(String teks) {
+        return teks == null || teks.trim().isEmpty();
+    }
+
+    private void tampilkanError(cErrorlabel label, String pesan) {
+        label.setText(pesan);
+        kartumulai.add(label);
+    }
+
+    private void sembunyikanError(JComponent... label) {
+        for (JComponent l : label) {
+            kartumulai.remove(l);
+        }
+    }
+
+    private void segarkanKartu() {
+        kartumulai.revalidate();
+        kartumulai.repaint();
+    }
+
+    // ------------------------------------------------------------------
+    // proses tombol
+    // ------------------------------------------------------------------
+
+    private void prosesMasukPelanggan() {
+        sembunyikanError(nohppenggunasalahmasuk, sandipenggunasalahmasuk);
+        String noHp = isinohppenggunamasuk.getText().trim();
+        String sandi = String.valueOf(isisandipenggunamasuk.getPassword());
+        boolean valid = true;
+        if (kosong(noHp)) { tampilkanError(nohppenggunasalahmasuk, "No HP belum diisi"); valid = false; }
+        if (kosong(sandi)) { tampilkanError(sandipenggunasalahmasuk, "Kata sandi belum diisi"); valid = false; }
+        if (valid) {
+            Integer idCustomer = cModel.loginpelanggan(noHp, sandi);
+            if (idCustomer == null) {
+                tampilkanError(sandipenggunasalahmasuk, "No HP atau kata sandi salah");
+            } else {
+                isisandipenggunamasuk.setText("");
+                cController.tampilanberandapengguna(idCustomer);
+            }
+        }
+        segarkanKartu();
+    }
+
+    private void prosesDaftarPelanggan() {
+        sembunyikanError(namapelanggansalahdaftar, nohppelanggansalahdaftar, sandipelanggansalahdaftar);
+        String nama = isinamapelanggandaftar.getText().trim();
+        String noHp = isinohppelanggandaftar.getText().trim();
+        String sandi = String.valueOf(isisandipelanggandaftar.getPassword());
+        boolean valid = true;
+        if (kosong(nama)) { tampilkanError(namapelanggansalahdaftar, "Nama belum diisi"); valid = false; }
+        if (kosong(noHp)) {
+            tampilkanError(nohppelanggansalahdaftar, "Nomor belum diisi"); valid = false;
+        } else if (!noHp.matches("\\d{10,15}")) {
+            tampilkanError(nohppelanggansalahdaftar, "Nomor harus angka 10-15 digit"); valid = false;
+        }
+        if (kosong(sandi)) { tampilkanError(sandipelanggansalahdaftar, "Kata sandi belum diisi"); valid = false; }
+        if (valid) {
+            int hasil = cModel.daftarpelanggan(nama, noHp, sandi);
+            if (hasil == cModel.SUDAH_DIPAKAI) {
+                tampilkanError(nohppelanggansalahdaftar, "Nomor sudah terdaftar");
+            } else if (hasil == cModel.BERHASIL) {
+                JOptionPane.showMessageDialog(this, "Pendaftaran berhasil, silakan masuk.");
+                isinamapelanggandaftar.setText("");
+                isisandipelanggandaftar.setText("");
+                isinohppenggunamasuk.setText(noHp);
+                cController.tampilanmasukpengguna();
+                return;
+            } else {
+                JOptionPane.showMessageDialog(this, "Pendaftaran gagal, coba lagi.", "Gagal", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+        segarkanKartu();
+    }
+
+    private void prosesMasukMitra() {
+        sembunyikanError(labeleroremailmitramasuk, labelsandimitrasalahmasuk);
+        String email = isinemailmitramasuk.getText().trim();
+        String sandi = String.valueOf(isisandimitramasuk.getPassword());
+        boolean valid = true;
+        if (kosong(email)) { tampilkanError(labeleroremailmitramasuk, "Email belum diisi"); valid = false; }
+        if (kosong(sandi)) { tampilkanError(labelsandimitrasalahmasuk, "Kata sandi belum diisi"); valid = false; }
+        if (valid) {
+            Object[] hasil = cModel.loginmitra(email, sandi);
+            if (hasil == null) {
+                tampilkanError(labelsandimitrasalahmasuk, "Email atau kata sandi salah");
+            } else if (!"1".equals(hasil[1])) {
+                tampilkanError(labelsandimitrasalahmasuk, "Akun belum diverifikasi admin");
+            } else {
+                isisandimitramasuk.setText("");
+                cController.tampilanberandamitra((Integer) hasil[0]);
+            }
+        }
+        segarkanKartu();
+    }
+
+    private void prosesDaftarMitra() {
+        sembunyikanError(namamitrasalahdaftar, emailmitrasalahdaftar, sandimitrasalahdaftar);
+        String nama = isinamamitraadaftar.getText().trim();
+        String email = isiemailmitradaftar.getText().trim();
+        String sandi = String.valueOf(isisandimitradaftar.getPassword());
+        boolean valid = true;
+        if (kosong(nama)) { tampilkanError(namamitrasalahdaftar, "Nama belum diisi"); valid = false; }
+        if (kosong(email)) {
+            tampilkanError(emailmitrasalahdaftar, "Email belum diisi"); valid = false;
+        } else if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            tampilkanError(emailmitrasalahdaftar, "Format email tidak valid"); valid = false;
+        }
+        if (kosong(sandi)) { tampilkanError(sandimitrasalahdaftar, "Kata sandi belum diisi"); valid = false; }
+        if (valid) {
+            int hasil = cModel.daftarmitra(nama, email, sandi);
+            if (hasil == cModel.SUDAH_DIPAKAI) {
+                tampilkanError(emailmitrasalahdaftar, "Email sudah terdaftar");
+            } else if (hasil == cModel.BERHASIL) {
+                JOptionPane.showMessageDialog(this,
+                    "Pendaftaran berhasil. Akun bisa dipakai setelah diverifikasi admin.");
+                isinamamitraadaftar.setText("");
+                isisandimitradaftar.setText("");
+                isinemailmitramasuk.setText(email);
+                cController.tampilanmasukmitra();
+                return;
+            } else {
+                JOptionPane.showMessageDialog(this, "Pendaftaran gagal, coba lagi.", "Gagal", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+        segarkanKartu();
+    }
+
+    private void prosesMasukAdmin() {
+        sembunyikanError(usernameadminsalahmasuk, sandiadminsalahmasuk);
+        String username = isiusernameadminmasuk.getText().trim();
+        String sandi = String.valueOf(isisandiadminmasuk.getPassword());
+        boolean valid = true;
+        if (kosong(username)) { tampilkanError(usernameadminsalahmasuk, "Nama pengguna belum diisi"); valid = false; }
+        if (kosong(sandi)) { tampilkanError(sandiadminsalahmasuk, "Kata sandi belum diisi"); valid = false; }
+        if (valid) {
+            if (cModel.loginadmin(username, sandi)) {
+                isisandiadminmasuk.setText("");
+                cController.tampilanberandaadmin();
+            } else {
+                tampilkanError(sandiadminsalahmasuk, "Nama pengguna atau kata sandi salah");
+            }
+        }
+        segarkanKartu();
+    }
+
+    // ------------------------------------------------------------------
+    // inisiasi...() sekarang HANYA menyusun tampilan form, tanpa addActionListener.
+    // ------------------------------------------------------------------
 
     public void inisiasipelangganmasuk(){
-        this.setTitle("Masuk Pelanggan");
+        setTitle("Masuk Pelanggan");
         kartumulai.removeAll();
         judulmulai.setText("Masuk Pelanggan");
-        
-        tombolpenggunamasuk.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent ea){
-                cController.tampilanmasukpengguna();
-                if (isinohppenggunamasuk.getText().equalsIgnoreCase("")) {
-                    kartumulai.add(nohppenggunasalahmasuk);
-                }
-                if (String.valueOf(isisandipenggunamasuk.getPassword()).equalsIgnoreCase("")) {
-                    kartumulai.add(sandipenggunasalahmasuk);
-                }
-            }
-        });
-
-
         kartumulai.add(judulmulai);
         kartumulai.add(nohppenggunamasuk);
         kartumulai.add(isinohppenggunamasuk);
-       
         kartumulai.add(sandipenggunamasuk);
         kartumulai.add(isisandipenggunamasuk);
-        
         kartumulai.add(tombolpenggunamasuk);
         kartumulai.add(masukmitradarimasukpelanggan);
         kartumulai.add(daftarnmitradarimasukpelanggan);
         kartumulai.add(daftarpelanggandarimasukpelanggan);
         kartumulai.add(masukadmindarimasukpelanggan);
+        segarkanKartu();
     }
 
     public void inisiasidaftarpelanggan(){
-        this.setTitle("Daftar Pelanggan");
+        setTitle("Daftar Pelanggan");
         kartumulai.removeAll();
         judulmulai.setText("Daftar Pelanggan");
-
-        tombolpelanggandaftar.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent sd){
-                cController.tampilandaftarpengguna();
-                if (isinamapelanggandaftar.getText().equalsIgnoreCase("")) {
-                    kartumulai.add(namapelanggansalahdaftar);
-                }
-                if (isinohppelanggandaftar.getText().equalsIgnoreCase("")) {
-                     kartumulai.add(nohppelanggansalahdaftar);
-                }
-                if (String.valueOf(isisandipelanggandaftar.getPassword()).equalsIgnoreCase("")) {
-                    kartumulai.add(sandipelanggansalahdaftar);
-                }
-            }
-        });
         kartumulai.add(judulmulai);
         kartumulai.add(namapelanggandaftar);
         kartumulai.add(isinamapelanggandaftar);
-       
         kartumulai.add(nohppelanggandaftar);
         kartumulai.add(isinohppelanggandaftar);
-       
         kartumulai.add(sandipelanggandaftar);
         kartumulai.add(isisandipelanggandaftar);
-   
         kartumulai.add(tombolpelanggandaftar);
         kartumulai.add(masukmitradaridaftarpelanggan);
         kartumulai.add(daftarnmitradaridaftarpelanggan);
         kartumulai.add(masukpelanggandaridaftarpelanggan);
         kartumulai.add(masukadmindaridaftarpelanggan);
+        segarkanKartu();
     }
+
     public void inisiasimitramasuk(){
         setTitle("Masuk Mitra");
         kartumulai.removeAll();
         judulmulai.setText("Masuk Mitra");
-        tombolmitramasuk.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent fd){
-                cController.tampilanmasukmitra();
-                if (isinemailmitramasuk.getText().equalsIgnoreCase("")) {
-                    kartumulai.add(labeleroremailmitramasuk); 
-                }
-                if (String.valueOf(isisandimitramasuk.getPassword()).equalsIgnoreCase("")) {
-                     kartumulai.add(labelsandimitrasalahmasuk);  
-                }
-            }
-        });
         kartumulai.add(judulmulai);
         kartumulai.add(labelemailmitramasuk);
         kartumulai.add(isinemailmitramasuk);
-      
         kartumulai.add(labelsandimitramasuk);
         kartumulai.add(isisandimitramasuk);
-     
         kartumulai.add(tombolmitramasuk);
         kartumulai.add(daftarmitradarimasukmitra);
         kartumulai.add(daftarpelanggandarimasukmitra);
         kartumulai.add(masukpelanggandarimasukmitra);
         kartumulai.add(masukadmindarimasukmitra);
+        segarkanKartu();
     }
+
     public void inisiasidaftramitra(){
         setTitle("Daftar Mitra");
         kartumulai.removeAll();
         judulmulai.setText("Daftar Mitra");
-        
         kartumulai.add(judulmulai);
-        
-        tombolmitradaftar.addMouseListener(new MouseAdapter() {
-
-            public void mouseClicked(MouseEvent hj){
-                cController.tampilandaftarmitra();
-              
-            if (isinamamitraadaftar.getText().equalsIgnoreCase("")) {
-                    kartumulai.add(namamitrasalahdaftar);  
-           }
-           if (isiemailmitradaftar.getText().equalsIgnoreCase("")) {
-                kartumulai.add(emailmitrasalahdaftar);
-           }
-           if (String.valueOf(isisandimitradaftar.getPassword()).equalsIgnoreCase("")) {
-                   kartumulai.add(sandimitrasalahdaftar);
-           }
-            }
-        });
-        // tombolmitradaftar.addActionListener(new ActionListener() {
-        //     public void actionPerformed (ActionEvent hj){
-        //         cController.tampilandaftarmitra();
-        //         if (isinamamitraadaftar.getText().equalsIgnoreCase("")) {
-        //                  kartumulai.add(namamitrasalahdaftar);  
-        //         }
-        //         if (isiemailmitradaftar.getText().equalsIgnoreCase("")) {
-        //              kartumulai.add(emailmitrasalahdaftar);
-        //         }
-        //         if (String.valueOf(isisandimitradaftar.getPassword()).equalsIgnoreCase("")) {
-        //                 kartumulai.add(sandimitrasalahdaftar);
-        //         }
-            
-        //     }
-        // });
-           
         kartumulai.add(namamitradaftar);
         kartumulai.add(isinamamitraadaftar);
- 
         kartumulai.add(emailmitradaftar);
         kartumulai.add(isiemailmitradaftar);
-       
         kartumulai.add(sandimitradaftar);
         kartumulai.add(isisandimitradaftar);
-    
         kartumulai.add(tombolmitradaftar);
         kartumulai.add(masukmitradaridaftarmitra);
         kartumulai.add(daftarpelanggandaridaftarmitra);
         kartumulai.add(masukpelanggandaridaftarmitra);
         kartumulai.add(masukadmindaridaftarmitra);
+        segarkanKartu();
     }
 
     public void inisiasiadminmasuk(){
@@ -402,30 +493,15 @@ public class cStartview extends cStartframe {
         kartumulai.removeAll();
         judulmulai.setText("Masuk Admin");
         kartumulai.add(judulmulai);
-
-        tomboladminmasuk.addActionListener(new ActionListener() {
-            public void actionPerformed (ActionEvent hj){
-                cController.tampilanmasukadmin();
-                if (isiusernameadminmasuk.getText().equalsIgnoreCase("")) {
-                          kartumulai.add(usernameadminsalahmasuk);
-                }
-                if (String.valueOf(isisandiadminmasuk.getPassword()).equalsIgnoreCase("")) {
-                    kartumulai.add(sandiadminsalahmasuk);
-                }
-            
-            }
-        });
         kartumulai.add(usernameadminmasuk);
         kartumulai.add(isiusernameadminmasuk);
-  
         kartumulai.add(sandiadminmasuk);
         kartumulai.add(isisandiadminmasuk);
-      
         kartumulai.add(tomboladminmasuk);
         kartumulai.add(masukmitradarimasukadmin);
         kartumulai.add(daftarnmitradarimasukadmin);
         kartumulai.add(masukpelanggandarimasukadmin);
         kartumulai.add(daftarpelanggandarimasukadmin);
-        
+        segarkanKartu();
     }
 }

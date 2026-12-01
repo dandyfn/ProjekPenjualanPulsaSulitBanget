@@ -8,12 +8,10 @@ import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.ButtonGroup;
 
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 public class cAdminview extends cDashboardframe{
 
-  private boolean statusLogin = false;
+
   private Integer idSelected = null;
 
   
@@ -56,7 +54,7 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
   private cScrollpane spDataDataCustomer;
   private cRedbutton btnHapusDataCustomer = new cRedbutton("Hapus", 25, 446, 110);
 
-  private cInfo labelDataPaket = new cInfo("Data Request Request Saldo Pending", 25, 20);
+  private cInfo labelDataPaket = new cInfo("Data Paket Kuota", 25, 20);
   private cFormlabel labelCariDataPaket = new cFormlabel("Cari", 25, 75, 55, false);
   private cTextfield txtCariDataPaket = new cTextfield(83, 70, 317, false);
   private cBluebutton btnTambahDataPaket = new cBluebutton("Tambah Paket", 418, 70, 162);
@@ -67,7 +65,7 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
   private cTable tblDataDataPaket;
   private cScrollpane spDataDataPaket;
   private cGreenbutton btnUbahDataPaket = new cGreenbutton("Ubah", 25, 410, 92);
-  private cInfo labelDeskripsiPaketDataPaket = new cInfo("DeskripsiPaket", 600, 145);
+  private cInfo labelDeskripsiPaketDataPaket = new cInfo("Deskripsi Paket", 600, 145);
   private cTeksarea valueDeskripsiPaketDataPaket = new cTeksarea("", 600, 186, false);
   
  
@@ -109,7 +107,7 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
   private cErrorlabel errorDeskripsiPaketUbahDataPaket = new cErrorlabel("deskripsi paket tidak boleh kosong!", 595, 295, 370, false);
   
 
-  private cInfo labelRequestSaldo = new cInfo("Data Request Request Saldo Pending", 25, 20);
+  private cInfo labelRequestSaldo = new cInfo("Data Request Saldo Pending", 25, 20);
   private cFormlabel labelCariRequestSaldo = new cFormlabel("Cari", 25, 75, 55, false);
   private cTextfield txtCariRequestSaldo = new cTextfield(83, 70, 317, false);
   private cBluebutton btnLihatBerhasilRequestSaldo = new cBluebutton("Lihat Berhasil", 418, 70, 162);
@@ -118,7 +116,7 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
   private cGreenbutton btnApproveRequestSaldo = new cGreenbutton("Setujui", 25, 446, 110);
   
 
-  private cInfo labelRequestSaldoDone = new cInfo("Data Request Request Saldo Berhasil", 25, 20);
+  private cInfo labelRequestSaldoDone = new cInfo("Data Request Saldo Berhasil", 25, 20);
   private cFormlabel labelCariRequestSaldoDone = new cFormlabel("Cari", 25, 75, 55, false);
   private cTextfield txtCariRequestSaldoDone = new cTextfield(83, 70, 317, false);
   private cBluebutton btnLihatPendingRequestSaldoDone = new cBluebutton("Lihat Pending", 418, 70, 162);
@@ -149,133 +147,165 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
 
 
 
+
+  // ==================================================================
+  // HELPER TAMPILAN
+  // ==================================================================
+
   private void resetSidebar()
   {
-    try {
-      setVisible(false);
-      
-      menuBeranda.setForeground(cColor.GRAY);
-      menuBeranda.setBackground(cColor.WHITE);
-      menuBeranda.aturbilahsisitidakaktif();
-
-      menuDataMitra.setForeground(cColor.GRAY);
-      menuDataMitra.setBackground(cColor.WHITE);
-      menuDataMitra.aturbilahsisitidakaktif();
-
-      menuDataCustomer.setForeground(cColor.GRAY);
-      menuDataCustomer.setBackground(cColor.WHITE);
-      menuDataCustomer.aturbilahsisitidakaktif();
-
-      menuDataPaket.setForeground(cColor.GRAY);
-      menuDataPaket.setBackground(cColor.WHITE);
-      menuDataPaket.aturbilahsisitidakaktif();
-
-      menuRequestSaldo.setForeground(cColor.GRAY);
-      menuRequestSaldo.setBackground(cColor.WHITE);
-      menuRequestSaldo.aturbilahsisitidakaktif();
-
-      menuCalonMitra.setForeground(cColor.GRAY);
-      menuCalonMitra.setBackground(cColor.WHITE);
-      menuCalonMitra.aturbilahsisitidakaktif();
-
-      menuTransaksiPulsa.setForeground(cColor.GRAY);
-      menuTransaksiPulsa.setBackground(cColor.WHITE);
-      menuTransaksiPulsa.aturbilahsisitidakaktif();
-
-      menuTransaksiPaket.setForeground(cColor.GRAY);
-      menuTransaksiPaket.setBackground(cColor.WHITE);
-      menuTransaksiPaket.aturbilahsisitidakaktif();
-
-      
-      menuLogout.aturbilahsisitidakaktif();
-    } catch (Exception e) {
-      //TODO: handle exception
+    cSidebarmenu[] semuaMenu = { menuBeranda, menuDataMitra, menuDataCustomer, menuDataPaket,
+      menuRequestSaldo, menuCalonMitra, menuTransaksiPulsa, menuTransaksiPaket };
+    for (cSidebarmenu m : semuaMenu) {
+      m.setForeground(cColor.GRAY);
+      m.setBackground(cColor.WHITE);
+      m.aturbilahsisitidakaktif();
     }
+    menuLogout.aturbilahsisitidakaktif();
   }
 
-  // method refresh content
-  private void refreshContent()
+  /** Menandai menu aktif, mengosongkan konten, dan mengganti judul halaman. */
+  private void mulaiHalaman(cSidebarmenu menuAktif, String judul)
   {
-    try{
-      kontenutama.removeAll();
-    } catch(Exception e) {
+    idSelected = null;
+    resetSidebar();
+    menuAktif.setBackground(cColor.BLUE);
+    menuAktif.setForeground(cColor.WHITE);
+    menuAktif.aturbilahsisiaktif();
+    namamenu.setText(judul);
+    kontenutama.removeAll();
+  }
+
+  /**
+   * Menggambar ulang konten. Dulu konten lama kadang masih terlihat karena
+   * removeAll() tidak diikuti revalidate() dan repaint().
+   */
+  private void selesaiHalaman()
+  {
+    kontenutama.revalidate();
+    kontenutama.repaint();
+  }
+
+  private void isiTabel(cTable tabel, DefaultTableModel data, int... kolomTersembunyi)
+  {
+    tabel.setModel(data);
+    tabel.sembunyikanKolom(kolomTersembunyi);
+  }
+
+  private void pesan(String isi)
+  {
+    JOptionPane.showMessageDialog(this, isi);
+  }
+
+  private void pesanError(String isi)
+  {
+    JOptionPane.showMessageDialog(this, isi, "Peringatan", JOptionPane.WARNING_MESSAGE);
+  }
+
+  private boolean konfirmasi(String isi)
+  {
+    Object[] options = { "YA", "BATAL" };
+    return JOptionPane.showOptionDialog(this, isi, "Konfirmasi",
+      JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]) == 0;
+  }
+
+  /** Mengubah teks jadi angka bulat positif, atau -1 jika tidak valid. */
+  private int angkaPositif(String teks)
+  {
+    try {
+      int n = Integer.parseInt(teks.trim().replace(".", ""));
+      return n > 0 ? n : -1;
+    } catch (NumberFormatException e) {
+      return -1;
     }
   }
 
-  public cAdminview( boolean statusLogin )
+  // ==================================================================
+  // CONSTRUCTOR: semua listener dipasang SEKALI di sini
+  // ==================================================================
+
+  public cAdminview()
   {
     super("Dashboard Admin");
-    this.statusLogin = statusLogin;
-    this.idSelected = null;
     namabagian.setText("Admin");
-    menuBeranda.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsBeranda();
-      }
-    });
-    menuDataMitra.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsDataMitra();
-      }
-    });
-    menuDataCustomer.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsDataCustomer();
-      }
-    });
-    menuDataPaket.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsDataPaket();
-      }
-    });
-    menuRequestSaldo.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsRequestSaldo();
-      }
-    });
-    menuCalonMitra.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsCalonMitra();
-      }
-    });
-    menuTransaksiPulsa.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsTransaksiPulsa();
-      }
-    });
-    menuTransaksiPaket.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsTransaksiPaket();
-      }
-    });
 
+    // tabel dibuat sekali, isinya diganti setiap halaman dibuka
+    tblDataDataMitra = new cTable(new DefaultTableModel());
+    spDataDataMitra = new cScrollpane(tblDataDataMitra, 25, 120, 555, 310);
+    tblDataDataCustomer = new cTable(new DefaultTableModel());
+    spDataDataCustomer = new cScrollpane(tblDataDataCustomer, 25, 120, 925, 310);
+    tblDataDataPaket = new cTable(new DefaultTableModel());
+    spDataDataPaket = new cScrollpane(tblDataDataPaket, 25, 145, 555, 250);
+    tblDataRequestSaldo = new cTable(new DefaultTableModel());
+    spDataRequestSaldo = new cScrollpane(tblDataRequestSaldo, 25, 120, 555, 310);
+    tblDataRequestSaldoDone = new cTable(new DefaultTableModel());
+    spDataRequestSaldoDone = new cScrollpane(tblDataRequestSaldoDone, 25, 120, 555, 310);
+    tblDataCalonMitra = new cTable(new DefaultTableModel());
+    spDataCalonMitra = new cScrollpane(tblDataCalonMitra, 25, 120, 555, 310);
+    tblDataTransaksiPulsa = new cTable(new DefaultTableModel());
+    spDataTransaksiPulsa = new cScrollpane(tblDataTransaksiPulsa, 25, 120, 930, 310);
+    tblDataTransaksiPaket = new cTable(new DefaultTableModel());
+    spDataTransaksiPaket = new cScrollpane(tblDataTransaksiPaket, 25, 120, 930, 310);
 
-    menuLogout.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked(java.awt.event.MouseEvent me)
-      {
-        initsLogout();
+    groupActionDataPaket.add(rdSemuaDataPaket);
+    groupActionDataPaket.add(rdAktifDataPaket);
+    groupActionDataPaket.add(rdTidakAktifDataPaket);
+    rdSemuaDataPaket.setSelected(true);
+
+    // --- sidebar ---
+    menuBeranda.addMouseListener(klik(this::initsBeranda));
+    menuDataMitra.addMouseListener(klik(this::initsDataMitra));
+    menuDataCustomer.addMouseListener(klik(this::initsDataCustomer));
+    menuDataPaket.addMouseListener(klik(this::initsDataPaket));
+    menuRequestSaldo.addMouseListener(klik(this::initsRequestSaldo));
+    menuCalonMitra.addMouseListener(klik(this::initsCalonMitra));
+    menuTransaksiPulsa.addMouseListener(klik(this::initsTransaksiPulsa));
+    menuTransaksiPaket.addMouseListener(klik(this::initsTransaksiPaket));
+    menuLogout.addMouseListener(klik(this::initsLogout));
+
+    // --- pencarian: ketik kata kunci lalu tekan Enter ---
+    txtCariDataMitra.addActionListener(e ->
+      isiTabel(tblDataDataMitra, cModel.ambilsemuasaldomitra(txtCariDataMitra.getText()), 0, 1));
+    txtCariDataCustomer.addActionListener(e ->
+      isiTabel(tblDataDataCustomer, cModel.ambilpulsakuotapelanggan(txtCariDataCustomer.getText()), 0, 1));
+    txtCariDataPaket.addActionListener(e -> muatTabelPaket());
+    txtCariRequestSaldo.addActionListener(e ->
+      isiTabel(tblDataRequestSaldo, cModel.ambiltransaksisaldopending(txtCariRequestSaldo.getText()), 0, 1));
+    txtCariRequestSaldoDone.addActionListener(e ->
+      isiTabel(tblDataRequestSaldoDone, cModel.ambiltransaksisaldoselesai(txtCariRequestSaldoDone.getText()), 0, 1));
+    txtCariCalonMitra.addActionListener(e ->
+      isiTabel(tblDataCalonMitra, cModel.ambilmitratidakterverifikasi(txtCariCalonMitra.getText()), 0));
+    txtCariTransaksiPulsa.addActionListener(e ->
+      isiTabel(tblDataTransaksiPulsa, cModel.ambilsemuatransaksipulsa(txtCariTransaksiPulsa.getText()), 0));
+    txtCariTransaksiPaket.addActionListener(e ->
+      isiTabel(tblDataTransaksiPaket, cModel.ambilsemuatransaksipaket(txtCariTransaksiPaket.getText()), 0));
+
+    // --- data mitra & customer ---
+    btnHapusDataMitra.addActionListener(e -> hapusMitra());
+    btnHapusDataCustomer.addActionListener(e -> hapusCustomer());
+
+    // --- data paket ---
+    rdSemuaDataPaket.addActionListener(e -> muatTabelPaket());
+    rdAktifDataPaket.addActionListener(e -> muatTabelPaket());
+    rdTidakAktifDataPaket.addActionListener(e -> muatTabelPaket());
+    tblDataDataPaket.getSelectionModel().addListSelectionListener(e -> {
+      if (!e.getValueIsAdjusting()) {
+        tampilkanDeskripsiPaket();
       }
     });
+    btnTambahDataPaket.addActionListener(e -> initsTambahPaket());
+    btnUbahDataPaket.addActionListener(e -> initsUbahPaket());
+    btnTambahPaketTambahDataPaket.addActionListener(e -> simpanPaketBaru());
+    btnBatalTambahDataPaket.addActionListener(e -> initsDataPaket());
+    btnUbahPaketUbahDataPaket.addActionListener(e -> simpanUbahPaket());
+    btnBatalUbahDataPaket.addActionListener(e -> initsDataPaket());
 
+    // --- request saldo & calon mitra ---
+    btnLihatBerhasilRequestSaldo.addActionListener(e -> initsRequestSaldoDone());
+    btnLihatPendingRequestSaldoDone.addActionListener(e -> initsRequestSaldo());
+    btnApproveRequestSaldo.addActionListener(e -> setujuiSaldo());
+    btnApproveCalonMitra.addActionListener(e -> setujuiCalonMitra());
 
-    // add component default
     bilahsamping.add(menuBeranda);
     bilahsamping.add(menuDataMitra);
     bilahsamping.add(menuDataCustomer);
@@ -289,21 +319,30 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
     initsBeranda();
   }
 
+  /** Membuat listener klik mouse dari sebuah aksi. */
+  private java.awt.event.MouseAdapter klik(Runnable aksi)
+  {
+    return new java.awt.event.MouseAdapter() {
+      @Override
+      public void mouseClicked(java.awt.event.MouseEvent me) {
+        aksi.run();
+      }
+    };
+  }
+
+  // ==================================================================
+  // HALAMAN
+  // ==================================================================
+
   private void initsBeranda()
   {
-    idSelected = null;
-    resetSidebar();
-    menuBeranda.setBackground(cColor.BLUE);
-    menuBeranda.setForeground(cColor.WHITE);
-    refreshContent();
-    menuBeranda.aturbilahsisiaktif();
-    namamenu.setText("Beranda");
+    mulaiHalaman(menuBeranda, "Beranda");
     valueJmlDataMitraBeranda.setText(String.valueOf(cModel.hitungmitraterverifikasi()));
     valueJmlDataCustomerBeranda.setText(String.valueOf(cModel.hitungpelanggan()));
-    valueJmlTransaksiPulsaBeranda.setText(String.valueOf(cModel.hitungsemuatransaksipulsa()));
-    valueJmlTransaksiPaketBeranda.setText(String.valueOf(cModel.hitungsemuatransaksipaket()));
+    valueJmlTransaksiPulsaBeranda.setText(String.valueOf(cModel.hitungtransaksipulsaselesai()));
+    valueJmlTransaksiPaketBeranda.setText(String.valueOf(cModel.hitungtransaksipaketselesai()));
     valueJmlCalonMitraBeranda.setText(String.valueOf(cModel.hitungmitratidakterverifikasi()));
-    valueJmlRequestSaldoBeranda.setText(String.valueOf(cModel.hitungtransaksisaldoundur()));;
+    valueJmlRequestSaldoBeranda.setText(String.valueOf(cModel.hitungtransaksisaldoundur()));
     kontenutama.add(labelJmlDataMitraBeranda);
     kontenutama.add(valueJmlDataMitraBeranda);
     kontenutama.add(labelJmlDataCustomerBeranda);
@@ -316,158 +355,96 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
     kontenutama.add(valueJmlCalonMitraBeranda);
     kontenutama.add(labelJmlRequestSaldoBeranda);
     kontenutama.add(valueJmlRequestSaldoBeranda);
-    setVisible(true);
+    selesaiHalaman();
   }
 
   private void initsDataMitra()
   {
-    idSelected = null;
-    resetSidebar();
-    menuDataMitra.setBackground(cColor.BLUE);
-    menuDataMitra.setForeground(cColor.WHITE);
-    refreshContent();
-    menuDataMitra.aturbilahsisiaktif();
-    namamenu.setText("Data Mitra");
- 
-    tblDataDataMitra = new cTable(cModel.ambilsemuasaldomitra());
-    tblDataDataMitra.getColumnModel().getColumn(0).setMinWidth(0);
-    tblDataDataMitra.getColumnModel().getColumn(0).setMaxWidth(0);
-    tblDataDataMitra.getColumnModel().getColumn(0).setWidth(0);
-    tblDataDataMitra.getColumnModel().getColumn(1).setMinWidth(0);
-    tblDataDataMitra.getColumnModel().getColumn(1).setMaxWidth(0);
-    tblDataDataMitra.getColumnModel().getColumn(1).setWidth(0);
-    spDataDataMitra = new cScrollpane(tblDataDataMitra, 25, 120, 555, 310);
-
-  
-
-    txtCariDataMitra.addActionListener(new ActionListener() {
-      public void actionPerformed(ActionEvent ae){
-        String katakunci = txtCariDataMitra.getText();
-        tblDataDataMitra.setModel(cModel.carisemuasaldomitra(katakunci));
-        tblDataDataMitra.getColumnModel().getColumn(0).setMinWidth(0);
-        tblDataDataMitra.getColumnModel().getColumn(0).setMaxWidth(0);
-        tblDataDataMitra.getColumnModel().getColumn(0).setWidth(0);
-        tblDataDataMitra.getColumnModel().getColumn(1).setMinWidth(0);
-        tblDataDataMitra.getColumnModel().getColumn(1).setMaxWidth(0);
-        tblDataDataMitra.getColumnModel().getColumn(1).setWidth(0);
-      }
-    });
+    mulaiHalaman(menuDataMitra, "Data Mitra");
+    txtCariDataMitra.setText("");
+    isiTabel(tblDataDataMitra, cModel.ambilsemuasaldomitra(""), 0, 1);
     kontenutama.add(labelDataMitra);
     kontenutama.add(labelCariDataMitra);
     kontenutama.add(txtCariDataMitra);
     kontenutama.add(spDataDataMitra);
     kontenutama.add(btnHapusDataMitra);
-    setVisible(true);
+    selesaiHalaman();
+  }
+
+  private void hapusMitra()
+  {
+    Object idMitra = tblDataDataMitra.nilaiTerpilih(1);
+    if (idMitra == null) {
+      pesanError("Pilih dulu mitra yang akan dihapus.");
+      return;
+    }
+    String nama = String.valueOf(tblDataDataMitra.nilaiTerpilih(2));
+    if (konfirmasi("Hapus mitra \"" + nama + "\"?")) {
+      if (cModel.hapusmitra(((Number) idMitra).intValue())) {
+        pesan("Mitra berhasil dihapus.");
+      } else {
+        pesanError("Mitra gagal dihapus.");
+      }
+      isiTabel(tblDataDataMitra, cModel.ambilsemuasaldomitra(txtCariDataMitra.getText()), 0, 1);
+    }
   }
 
   private void initsDataCustomer()
   {
-    idSelected = null;
-    resetSidebar();
-    menuDataCustomer.setBackground(cColor.BLUE);
-    menuDataCustomer.setForeground(cColor.WHITE);
-    refreshContent();
-    menuDataCustomer.aturbilahsisiaktif();
-    namamenu.setText("Data Customer");
-
-   tblDataDataCustomer = new cTable(cModel.ambilpulsakuotpelanggan());
-    tblDataDataCustomer.getColumnModel().getColumn(0).setMinWidth(0);
-    tblDataDataCustomer.getColumnModel().getColumn(0).setMaxWidth(0);
-    tblDataDataCustomer.getColumnModel().getColumn(0).setWidth(0);
-    spDataDataCustomer = new cScrollpane(tblDataDataCustomer, 25, 120, 925, 310);
+    mulaiHalaman(menuDataCustomer, "Data Customer");
+    txtCariDataCustomer.setText("");
+    isiTabel(tblDataDataCustomer, cModel.ambilpulsakuotapelanggan(""), 0, 1);
     kontenutama.add(labelDataCustomer);
     kontenutama.add(labelCariDataCustomer);
     kontenutama.add(txtCariDataCustomer);
     kontenutama.add(spDataDataCustomer);
     kontenutama.add(btnHapusDataCustomer);
-    setVisible(true);
+    selesaiHalaman();
+  }
+
+  private void hapusCustomer()
+  {
+    Object idCustomer = tblDataDataCustomer.nilaiTerpilih(1);
+    if (idCustomer == null) {
+      pesanError("Pilih dulu customer yang akan dihapus.");
+      return;
+    }
+    String nama = String.valueOf(tblDataDataCustomer.nilaiTerpilih(2));
+    if (konfirmasi("Hapus customer \"" + nama + "\"?")) {
+      if (cModel.hapuspelanggan(((Number) idCustomer).intValue())) {
+        pesan("Customer berhasil dihapus.");
+      } else {
+        pesanError("Customer gagal dihapus.");
+      }
+      isiTabel(tblDataDataCustomer, cModel.ambilpulsakuotapelanggan(txtCariDataCustomer.getText()), 0, 1);
+    }
+  }
+
+  // ------------------------- PAKET -------------------------
+
+  private void muatTabelPaket()
+  {
+    String filter = groupActionDataPaket.getSelection() == null
+      ? "all" : groupActionDataPaket.getSelection().getActionCommand();
+    isiTabel(tblDataDataPaket, cModel.ambilpaket(filter, txtCariDataPaket.getText()), 0);
+    valueDeskripsiPaketDataPaket.setText("Klik salah satu paket untuk melihat deskripsinya.");
+  }
+
+  private void tampilkanDeskripsiPaket()
+  {
+    // getSelectedRow() bernilai -1 jika belum ada baris dipilih -> dicek di nilaiTerpilih()
+    Object idPaket = tblDataDataPaket.nilaiTerpilih(0);
+    if (idPaket == null) {
+      return;
+    }
+    Object[] detail = cModel.ambildetailpaket(((Number) idPaket).intValue());
+    valueDeskripsiPaketDataPaket.setText(detail == null ? "-" : String.valueOf(detail[2]));
   }
 
   private void initsDataPaket()
   {
-    idSelected = null;
-    resetSidebar();
-    menuDataPaket.setBackground(cColor.BLUE);
-    menuDataPaket.setForeground(cColor.WHITE);
-    refreshContent();
-    menuDataPaket.aturbilahsisiaktif();
-    namamenu.setText("Data Paket");
-  
-    tblDataDataPaket = new cTable(cModel.ambilsemuapaket());
-    tblDataDataPaket.getColumnModel().getColumn(0).setMinWidth(0);
-    tblDataDataPaket.getColumnModel().getColumn(0).setMaxWidth(0);
-    tblDataDataPaket.getColumnModel().getColumn(0).setWidth(0);
-    tblDataDataPaket.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mousePressed( java.awt.event.MouseEvent me )
-      {
-        int selectedIndex = tblDataDataPaket.getSelectedRow();
-        // int idPaket = Integer.parseInt(tblDataDataPaket.getValueAt(selectedIndex, 0).toString());
-        int idPaket = Integer.valueOf(tblDataDataPaket.getValueAt(selectedIndex, 0).toString());
-
-        String deskripsiPaket = cModel.aambildetailpaket(idPaket)[2].toString();
-        valueDeskripsiPaketDataPaket.setText(deskripsiPaket);
-      }
-    } );
-    spDataDataPaket = new cScrollpane(tblDataDataPaket, 25, 145, 555, 250);
-    rdSemuaDataPaket.setSelected(true);
-    groupActionDataPaket.add(rdSemuaDataPaket);
-    groupActionDataPaket.add(rdAktifDataPaket);
-    groupActionDataPaket.add(rdTidakAktifDataPaket);
-
-    rdSemuaDataPaket.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked( java.awt.event.MouseEvent me )
-      {
-        tblDataDataPaket.setModel(cModel.ambilsemuapaket());
-        tblDataDataPaket.getColumnModel().getColumn(0).setMinWidth(0);
-        tblDataDataPaket.getColumnModel().getColumn(0).setMaxWidth(0);
-        tblDataDataPaket.getColumnModel().getColumn(0).setWidth(0);
-        valueDeskripsiPaketDataPaket.setText(null);
-      }
-    } );
-
-    rdAktifDataPaket.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked( java.awt.event.MouseEvent me )
-      {
-        tblDataDataPaket.setModel(cModel.ambilpaketaktif());
-        tblDataDataPaket.getColumnModel().getColumn(0).setMinWidth(0);
-        tblDataDataPaket.getColumnModel().getColumn(0).setMaxWidth(0);
-        tblDataDataPaket.getColumnModel().getColumn(0).setWidth(0);
-        valueDeskripsiPaketDataPaket.setText(null);
-      }
-    } );
-
-    rdTidakAktifDataPaket.addMouseListener( new java.awt.event.MouseAdapter(){
-      @Override
-      public void mouseClicked( java.awt.event.MouseEvent me )
-      {
-        tblDataDataPaket.setModel(cModel.ambilpakettidakaktif());
-        tblDataDataPaket.getColumnModel().getColumn(0).setMinWidth(0);
-        tblDataDataPaket.getColumnModel().getColumn(0).setMaxWidth(0);
-        tblDataDataPaket.getColumnModel().getColumn(0).setWidth(0);
-        valueDeskripsiPaketDataPaket.setText(null);
-      }
-    } );
-    btnTambahDataPaket.addActionListener(new ActionListener(){
-      @Override
-      public void actionPerformed(java.awt.event.ActionEvent ae)
-      {
-        initsTambahPaket();
-      }
-    });
-
-    btnUbahDataPaket.addActionListener(new ActionListener(){
-      @Override
-      public void actionPerformed(java.awt.event.ActionEvent ae)
-      {
-        initsUbahPaket();
-      }
-    });
-
-    String textDeskripsiPaket = "Lorem ipsum dolor sit amet consectetur adipisicing elit. Quisquam totam doloribus velit ipsa! Beatae tempore quod laborum porro optio aliquam voluptate commodi assumenda explicabo debitis accusamus obcaecati, quo nostrum esse!";
-    valueDeskripsiPaketDataPaket.setText(textDeskripsiPaket);
+    mulaiHalaman(menuDataPaket, "Data Paket");
+    muatTabelPaket();
     kontenutama.add(labelDataPaket);
     kontenutama.add(labelCariDataPaket);
     kontenutama.add(txtCariDataPaket);
@@ -479,227 +456,260 @@ private cInfonilai valueJmlRequestSaldoBeranda = new cInfonilai("0", 495, 320);
     kontenutama.add(btnUbahDataPaket);
     kontenutama.add(labelDeskripsiPaketDataPaket);
     kontenutama.add(valueDeskripsiPaketDataPaket);
-    setVisible(true);
+    selesaiHalaman();
   }
 
   private void initsTambahPaket()
   {
-    // setVisible(false);
-    idSelected = null;
-    resetSidebar();
-    menuDataPaket.setBackground(cColor.BLUE);
-    menuDataPaket.setForeground(cColor.WHITE);
-    refreshContent();
-    menuDataPaket.aturbilahsisiaktif();
-    namamenu.setText("Tambah Data Paket");
-    btnBatalTambahDataPaket.addActionListener(new ActionListener(){
-      @Override
-      public void actionPerformed(java.awt.event.ActionEvent ae)
-      {
-        initsDataPaket();
-      }
-    });
+    mulaiHalaman(menuDataPaket, "Tambah Data Paket");
+    txtNamaPaketTambahDataPaket.setText("");
+    txtKuotaPaketTambahDataPaket.setText("");
+    txtHargaPaketTambahDataPaket.setText("");
+    txtDeskripsiPaketTambahDataPaket.setText("");
+    chAktifTambahDataPaket.setSelected(true);
     kontenutama.add(labelTambahDataPaket);
     kontenutama.add(labelNamaPaketTambahDataPaket);
     kontenutama.add(txtNamaPaketTambahDataPaket);
-    kontenutama.add(errorNamaPaketTambahDataPaket);
     kontenutama.add(labelKuotaPaketTambahDataPaket);
     kontenutama.add(txtKuotaPaketTambahDataPaket);
-    kontenutama.add(errorKuotaPaketTambahDataPaket);
     kontenutama.add(labelHargaPaketTambahDataPaket);
     kontenutama.add(txtHargaPaketTambahDataPaket);
-    kontenutama.add(errorHargaPaketTambahDataPaket);
     kontenutama.add(chAktifTambahDataPaket);
     kontenutama.add(btnTambahPaketTambahDataPaket);
     kontenutama.add(btnBatalTambahDataPaket);
     kontenutama.add(labelDeskripsiPaketTambahDataPaket);
     kontenutama.add(spTxtDeskripsiPaketTambahDataPaket);
-    kontenutama.add(errorDeskripsiPaketTambahDataPaket);
-    setVisible(true);
+    // label error TIDAK ditambahkan di sini; hanya muncul jika isian salah
+    selesaiHalaman();
   }
+
+  /**
+   * Validasi form paket. Label error ditambah/dihapus sesuai isian.
+   * Mengembalikan {kuota, harga} jika semua valid, atau null jika ada yang salah.
+   */
+  private int[] validasiPaket(cTextfield nama, cTextfield kuota, cTextfield harga, cTeksarea deskripsi,
+                              cErrorlabel errNama, cErrorlabel errKuota, cErrorlabel errHarga, cErrorlabel errDeskripsi)
+  {
+    kontenutama.remove(errNama);
+    kontenutama.remove(errKuota);
+    kontenutama.remove(errHarga);
+    kontenutama.remove(errDeskripsi);
+    boolean valid = true;
+    if (nama.getText().trim().isEmpty()) {
+      kontenutama.add(errNama); valid = false;
+    }
+    int nilaiKuota = angkaPositif(kuota.getText());
+    if (nilaiKuota < 0) {
+      errKuota.setText("kuota harus angka lebih dari 0 (dalam GB)!");
+      kontenutama.add(errKuota); valid = false;
+    }
+    int nilaiHarga = angkaPositif(harga.getText());
+    if (nilaiHarga < 0) {
+      errHarga.setText("harga harus angka lebih dari 0!");
+      kontenutama.add(errHarga); valid = false;
+    }
+    if (deskripsi.getText().trim().isEmpty()) {
+      kontenutama.add(errDeskripsi); valid = false;
+    }
+    selesaiHalaman();
+    return valid ? new int[] {nilaiKuota, nilaiHarga} : null;
+  }
+
+  private void simpanPaketBaru()
+  {
+    int[] angka = validasiPaket(txtNamaPaketTambahDataPaket, txtKuotaPaketTambahDataPaket,
+      txtHargaPaketTambahDataPaket, txtDeskripsiPaketTambahDataPaket,
+      errorNamaPaketTambahDataPaket, errorKuotaPaketTambahDataPaket,
+      errorHargaPaketTambahDataPaket, errorDeskripsiPaketTambahDataPaket);
+    if (angka == null) {
+      return;
+    }
+    boolean berhasil = cModel.tambahpaket(txtNamaPaketTambahDataPaket.getText().trim(),
+      txtDeskripsiPaketTambahDataPaket.getText().trim(), angka[0], angka[1],
+      chAktifTambahDataPaket.isSelected());
+    if (berhasil) {
+      pesan("Paket berhasil ditambahkan.");
+      initsDataPaket();
+    } else {
+      pesanError("Paket gagal ditambahkan.");
+    }
+  }
+
   private void initsUbahPaket()
   {
-    // setVisible(false);
-    idSelected = null;
-    resetSidebar();
-    menuDataPaket.setBackground(cColor.BLUE);
-    menuDataPaket.setForeground(cColor.WHITE);
-    refreshContent();
-    menuDataPaket.aturbilahsisiaktif();
-    namamenu.setText("Ubah Data Paket");
-    btnBatalUbahDataPaket.addActionListener(new ActionListener(){
-      @Override
-      public void actionPerformed(java.awt.event.ActionEvent ae)
-      {
-        initsDataPaket();
-      }
-    });
+    Object idPaket = tblDataDataPaket.nilaiTerpilih(0);
+    if (idPaket == null) {
+      pesanError("Pilih dulu paket yang akan diubah.");
+      return;
+    }
+    Object[] detail = cModel.ambildetailpaket(((Number) idPaket).intValue());
+    if (detail == null) {
+      pesanError("Data paket tidak ditemukan.");
+      return;
+    }
+    mulaiHalaman(menuDataPaket, "Ubah Data Paket");
+    idSelected = ((Number) idPaket).intValue();   // diisi SETELAH mulaiHalaman (yang me-reset idSelected)
+    txtNamaPaketUbahDataPaket.setText(String.valueOf(detail[1]));
+    txtDeskripsiPaketUbahDataPaket.setText(String.valueOf(detail[2]));
+    txtKuotaPaketUbahDataPaket.setText(String.valueOf(detail[3]));
+    txtHargaPaketUbahDataPaket.setText(String.valueOf(detail[4]));
+    chAktifUbahDataPaket.setSelected("1".equals(String.valueOf(detail[5])));
     kontenutama.add(labelUbahDataPaket);
     kontenutama.add(labelNamaPaketUbahDataPaket);
     kontenutama.add(txtNamaPaketUbahDataPaket);
-    kontenutama.add(errorNamaPaketUbahDataPaket);
     kontenutama.add(labelKuotaPaketUbahDataPaket);
     kontenutama.add(txtKuotaPaketUbahDataPaket);
-    kontenutama.add(errorKuotaPaketUbahDataPaket);
     kontenutama.add(labelHargaPaketUbahDataPaket);
     kontenutama.add(txtHargaPaketUbahDataPaket);
-    kontenutama.add(errorHargaPaketUbahDataPaket);
     kontenutama.add(chAktifUbahDataPaket);
     kontenutama.add(btnUbahPaketUbahDataPaket);
     kontenutama.add(btnBatalUbahDataPaket);
     kontenutama.add(labelDeskripsiPaketUbahDataPaket);
     kontenutama.add(spTxtDeskripsiPaketUbahDataPaket);
-    kontenutama.add(errorDeskripsiPaketUbahDataPaket);
-    setVisible(true);
+    selesaiHalaman();
   }
+
+  private void simpanUbahPaket()
+  {
+    if (idSelected == null) {
+      initsDataPaket();
+      return;
+    }
+    int[] angka = validasiPaket(txtNamaPaketUbahDataPaket, txtKuotaPaketUbahDataPaket,
+      txtHargaPaketUbahDataPaket, txtDeskripsiPaketUbahDataPaket,
+      errorNamaPaketUbahDataPaket, errorKuotaPaketUbahDataPaket,
+      errorHargaPaketUbahDataPaket, errorDeskripsiPaketUbahDataPaket);
+    if (angka == null) {
+      return;
+    }
+    boolean berhasil = cModel.ubahpaket(idSelected, txtNamaPaketUbahDataPaket.getText().trim(),
+      txtDeskripsiPaketUbahDataPaket.getText().trim(), angka[0], angka[1],
+      chAktifUbahDataPaket.isSelected());
+    if (berhasil) {
+      pesan("Paket berhasil diubah.");
+      initsDataPaket();
+    } else {
+      pesanError("Paket gagal diubah.");
+    }
+  }
+
+  // ------------------------- REQUEST SALDO -------------------------
 
   private void initsRequestSaldo()
   {
-    idSelected = null;
-    resetSidebar();
-    menuRequestSaldo.setBackground(cColor.BLUE);
-    menuRequestSaldo.setForeground(cColor.WHITE);
-    refreshContent();
-    menuRequestSaldo.aturbilahsisiaktif();
-    namamenu.setText("Request Saldo Pending");
- 
-    tblDataRequestSaldo = new cTable(cModel.undurtransaksisaldo());
-    tblDataRequestSaldo.getColumnModel().getColumn(0).setMinWidth(0);
-    tblDataRequestSaldo.getColumnModel().getColumn(0).setMaxWidth(0);
-    tblDataRequestSaldo.getColumnModel().getColumn(0).setWidth(0);
-    spDataRequestSaldo = new cScrollpane(tblDataRequestSaldo, 25, 120, 555, 310);
-
-    btnLihatBerhasilRequestSaldo.addActionListener(new ActionListener(){
-      @Override
-      public void actionPerformed(java.awt.event.ActionEvent ae)
-      {
-        initsRequestSaldoDone();
-      }
-    });
-
+    mulaiHalaman(menuRequestSaldo, "Request Saldo Pending");
+    txtCariRequestSaldo.setText("");
+    isiTabel(tblDataRequestSaldo, cModel.ambiltransaksisaldopending(""), 0, 1);
     kontenutama.add(labelRequestSaldo);
     kontenutama.add(labelCariRequestSaldo);
     kontenutama.add(txtCariRequestSaldo);
     kontenutama.add(btnLihatBerhasilRequestSaldo);
     kontenutama.add(spDataRequestSaldo);
     kontenutama.add(btnApproveRequestSaldo);
-    setVisible(true);
+    selesaiHalaman();
+  }
+
+  private void setujuiSaldo()
+  {
+    Object idTransaksi = tblDataRequestSaldo.nilaiTerpilih(0);
+    if (idTransaksi == null) {
+      pesanError("Pilih dulu request saldo yang akan disetujui.");
+      return;
+    }
+    String nama = String.valueOf(tblDataRequestSaldo.nilaiTerpilih(2));
+    String jumlah = String.valueOf(tblDataRequestSaldo.nilaiTerpilih(3));
+    if (!konfirmasi("Setujui request saldo " + jumlah + " untuk " + nama + "?")) {
+      return;
+    }
+    int hasil = cModel.setujuisaldo(((Number) idTransaksi).intValue());
+    if (hasil == cModel.BERHASIL) {
+      pesan("Request saldo disetujui. Saldo mitra sudah bertambah.");
+    } else if (hasil == cModel.SUDAH_DIPROSES) {
+      pesanError("Request ini sudah diproses sebelumnya.");
+    } else {
+      pesanError("Gagal menyetujui request saldo.");
+    }
+    isiTabel(tblDataRequestSaldo, cModel.ambiltransaksisaldopending(txtCariRequestSaldo.getText()), 0, 1);
   }
 
   private void initsRequestSaldoDone()
   {
-    // setVisible(false);
-    idSelected = null;
-    resetSidebar();
-    menuRequestSaldo.setBackground(cColor.BLUE);
-    menuRequestSaldo.setForeground(cColor.WHITE);
-    refreshContent();
-    menuRequestSaldo.aturbilahsisiaktif();
-    namamenu.setText("Permintaan Saldo Berhasil");
-
-    tblDataRequestSaldoDone = new cTable(cModel.selesaikantransaksisaldo());
-    tblDataRequestSaldoDone.getColumnModel().getColumn(0).setMinWidth(0);
-    tblDataRequestSaldoDone.getColumnModel().getColumn(0).setMaxWidth(0);
-    tblDataRequestSaldoDone.getColumnModel().getColumn(0).setWidth(0);
-
-    spDataRequestSaldoDone = new cScrollpane(tblDataRequestSaldoDone, 25, 120, 555, 310);
-
-    btnLihatPendingRequestSaldoDone.addActionListener(new ActionListener(){
-      @Override
-      public void actionPerformed(java.awt.event.ActionEvent ae)
-      {
-        initsRequestSaldo();
-      }
-    });
-
+    mulaiHalaman(menuRequestSaldo, "Request Saldo Berhasil");
+    txtCariRequestSaldoDone.setText("");
+    isiTabel(tblDataRequestSaldoDone, cModel.ambiltransaksisaldoselesai(""), 0, 1);
     kontenutama.add(labelRequestSaldoDone);
     kontenutama.add(labelCariRequestSaldoDone);
     kontenutama.add(txtCariRequestSaldoDone);
     kontenutama.add(btnLihatPendingRequestSaldoDone);
     kontenutama.add(spDataRequestSaldoDone);
-    setVisible(true);
+    selesaiHalaman();
   }
+
+  // ------------------------- CALON MITRA -------------------------
 
   private void initsCalonMitra()
   {
-    idSelected = null;
-    resetSidebar();
-    menuCalonMitra.setBackground(cColor.BLUE);
-    menuCalonMitra.setForeground(cColor.WHITE);
-    refreshContent();
-    menuCalonMitra.aturbilahsisiaktif();
-    namamenu.setText("Calon Mitra");
- 
-    tblDataCalonMitra = new cTable(cModel.ambilmitratidakterferifikasi());
-    tblDataCalonMitra.getColumnModel().getColumn(0).setMinWidth(0);
-    tblDataCalonMitra.getColumnModel().getColumn(0).setMaxWidth(0);
-    tblDataCalonMitra.getColumnModel().getColumn(0).setWidth(0);
-    spDataCalonMitra = new cScrollpane(tblDataCalonMitra, 25, 120, 555, 310);
+    mulaiHalaman(menuCalonMitra, "Calon Mitra");
+    txtCariCalonMitra.setText("");
+    isiTabel(tblDataCalonMitra, cModel.ambilmitratidakterverifikasi(""), 0);
     kontenutama.add(labelCalonMitra);
     kontenutama.add(labelCariCalonMitra);
     kontenutama.add(txtCariCalonMitra);
     kontenutama.add(spDataCalonMitra);
     kontenutama.add(btnApproveCalonMitra);
-    setVisible(true);
+    selesaiHalaman();
   }
+
+  private void setujuiCalonMitra()
+  {
+    Object idMitra = tblDataCalonMitra.nilaiTerpilih(0);
+    if (idMitra == null) {
+      pesanError("Pilih dulu calon mitra yang akan disetujui.");
+      return;
+    }
+    String nama = String.valueOf(tblDataCalonMitra.nilaiTerpilih(1));
+    if (!konfirmasi("Setujui \"" + nama + "\" sebagai mitra?")) {
+      return;
+    }
+    if (cModel.setujuimitra(((Number) idMitra).intValue())) {
+      pesan("Mitra berhasil diverifikasi dan sekarang bisa login.");
+    } else {
+      pesanError("Gagal memverifikasi mitra.");
+    }
+    isiTabel(tblDataCalonMitra, cModel.ambilmitratidakterverifikasi(txtCariCalonMitra.getText()), 0);
+  }
+
+  // ------------------------- TRANSAKSI -------------------------
 
   private void initsTransaksiPulsa()
   {
-    idSelected = null;
-    resetSidebar();
-    menuTransaksiPulsa.setBackground(cColor.BLUE);
-    menuTransaksiPulsa.setForeground(cColor.WHITE);
-    refreshContent();
-    menuTransaksiPulsa.aturbilahsisiaktif();
-    namamenu.setText("Transaksi Pulsa");
-    
-    tblDataTransaksiPulsa = new cTable(cModel.ambilsemuatraksaksipulsa());
-    tblDataTransaksiPulsa.getColumnModel().getColumn(0).setMinWidth(0);
-    tblDataTransaksiPulsa.getColumnModel().getColumn(0).setMaxWidth(0);
-    tblDataTransaksiPulsa.getColumnModel().getColumn(0).setWidth(0);
-    spDataTransaksiPulsa = new cScrollpane(tblDataTransaksiPulsa, 25, 120, 930, 310);
+    mulaiHalaman(menuTransaksiPulsa, "Transaksi Pulsa");
+    txtCariTransaksiPulsa.setText("");
+    isiTabel(tblDataTransaksiPulsa, cModel.ambilsemuatransaksipulsa(""), 0);
     kontenutama.add(labelTransaksiPulsa);
     kontenutama.add(labelCariTransaksiPulsa);
     kontenutama.add(txtCariTransaksiPulsa);
     kontenutama.add(spDataTransaksiPulsa);
-    setVisible(true);
+    selesaiHalaman();
   }
 
   private void initsTransaksiPaket()
   {
-    idSelected = null;
-    resetSidebar();
-    menuTransaksiPaket.setBackground(cColor.BLUE);
-    menuTransaksiPaket.setForeground(cColor.WHITE);
-    refreshContent();
-    menuTransaksiPaket.aturbilahsisiaktif();
-    namamenu.setText("Transaksi Paket");
-  
-    tblDataTransaksiPaket = new cTable(cModel.ambilsemuatransaksipaket());
-    tblDataTransaksiPaket.getColumnModel().getColumn(0).setMinWidth(0);
-    tblDataTransaksiPaket.getColumnModel().getColumn(0).setMaxWidth(0);
-    tblDataTransaksiPaket.getColumnModel().getColumn(0).setWidth(0);
-    spDataTransaksiPaket = new cScrollpane(tblDataTransaksiPaket, 25, 120, 930, 310);
+    mulaiHalaman(menuTransaksiPaket, "Transaksi Paket");
+    txtCariTransaksiPaket.setText("");
+    isiTabel(tblDataTransaksiPaket, cModel.ambilsemuatransaksipaket(""), 0);
     kontenutama.add(labelTransaksiPaket);
     kontenutama.add(labelCariTransaksiPaket);
     kontenutama.add(txtCariTransaksiPaket);
     kontenutama.add(spDataTransaksiPaket);
-    setVisible(true);
+    selesaiHalaman();
   }
 
   private void initsLogout()
   {
-    Object[] options = { "YA", "BATAL" };
-    int confirm = JOptionPane.showOptionDialog(null, "Yakin ingin logout?", "Logout",
-    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
-    null, options, options[0]);
-    if(confirm == 0 ){
-      this.statusLogin = false;
-      this.idSelected = null;
+    if (konfirmasi("Yakin ingin logout?")) {
+      // cController menutup (dispose) jendela dashboard ini lalu membuka halaman login
       cController.tampilanmasukadmin();
     }
   }
-
-
-  
 }

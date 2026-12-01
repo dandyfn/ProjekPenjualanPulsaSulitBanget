@@ -2,1701 +2,613 @@ package com.program;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.SQLException;
+import java.sql.Types;
 
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
+/**
+ * cModel = semua urusan database ada di sini.
+ *
+ * Pola yang dipakai di seluruh class ini:
+ * 1. koneksi()      -> membuka koneksi baru ke MySQL.
+ * 2. PreparedStatement dengan tanda "?" -> isian pengguna tidak pernah
+ *    digabung langsung ke teks SQL, jadi aman dari SQL Injection.
+ * 3. try-with-resources "try ( ... )" -> koneksi, statement, dan result set
+ *    otomatis ditutup walaupun terjadi error.
+ */
 public class cModel {
-  private static final String JDBC_DRIVER = "com.mysql.jdbc.Driver" ;
-    private static final String DB_URL = "jdbc:mysql://localhost:3006/dbbarang";
+    private static final String DB_URL = "jdbc:mysql://localhost:3306/dbbarang";
     private static final String USERNAME = "root";
     private static final String PASSWORD = "";
 
-    private static Connection connection;
-    private static ResultSet resultSet;
-    private static Statement statement;
-    
-    private static void koneksi(){
+    // Akun admin. Database belum punya tabel admin, jadi untuk sementara
+    // disimpan di sini. Ganti sesuai kebutuhan kelompokmu.
+    public static final String ADMIN_USERNAME = "admin";
+    public static final String ADMIN_PASSWORD = "admin123";
+
+    // Batas saldo mitra: request saldo hanya boleh jika saldo <= 100.000
+    public static final int BATAS_REQUEST_SALDO = 100000;
+
+    // Hasil proses daftar / transaksi
+    public static final int BERHASIL = 0;
+    public static final int SUDAH_DIPAKAI = 1;
+    public static final int GAGAL = 2;
+    public static final int SALDO_TIDAK_CUKUP = 3;
+    public static final int SUDAH_DIPROSES = 4;
+
+    // supaya pesan "gagal koneksi" tidak muncul berkali-kali beruntun
+    private static long waktuErrorTerakhir = 0;
+
+    // =====================================================================
+    // KONEKSI & HELPER
+    // =====================================================================
+
+    private static Connection koneksi() throws SQLException {
         try {
-          Class.forName(JDBC_DRIVER);
-             connection = DriverManager.getConnection(DB_URL, USERNAME, PASSWORD);
-        } catch (Exception e) {
-            // TODO: handle exception
+            // Connector/J 8 dan 9 memakai nama class ini.
+            // Kalau tidak ketemu, DriverManager tetap mencoba memuat driver otomatis.
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException e) {
+            // abaikan
         }
-       
-    };
-
-    public static  DefaultTableModel ambilsemuamitra(){
-        String tajuktabel [] = {"idSaldoMitra","idMitra","namaMitra","emailMitra","saldoMitra"};
-        DefaultTableModel modeltabel = new DefaultTableModel(null, tajuktabel);
-       
-
         try {
-            koneksi();
-            statement = connection.createStatement();
-            String queri = "select * from vwsaldomitra";
-            ResultSet isidata = statement.executeQuery(queri);
+            return DriverManager.getConnection(DB_URL, USERNAME, PASSWORD);
+        } catch (SQLException e) {
+            tampilkanErrorKoneksi(e);
+            throw e;
+        }
+    }
 
-            while (isidata.next()) {
-                Object [] data = {isidata.getInt("idSaldoMitra"),
-                isidata.getInt("idMitra"),isidata.getString("namaMitra"),
-                isidata.getString("emailMitra"),isidata.getInt("saldoMitra")};
-                modeltabel.addRow(data);
+    private static void tampilkanErrorKoneksi(SQLException e) {
+        e.printStackTrace();
+        long sekarang = System.currentTimeMillis();
+        if (sekarang - waktuErrorTerakhir > 5000) {
+            waktuErrorTerakhir = sekarang;
+            JOptionPane.showMessageDialog(null,
+                "Gagal terhubung ke database:\n" + e.getMessage()
+                + "\n\nPastikan MySQL di XAMPP sudah Start dan database 'dbbarang' ada.",
+                "Koneksi Database", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Mengisi tanda "?" di query secara berurutan. */
+    private static void isiParameter(PreparedStatement ps, Object... parameter) throws SQLException {
+        for (int i = 0; i < parameter.length; i++) {
+            if (parameter[i] == null) {
+                ps.setNull(i + 1, Types.VARCHAR);
+            } else {
+                ps.setObject(i + 1, parameter[i]);
             }
-
-            statement.close();
-            connection.close();
-        } catch (Exception e) {
-            // TODO: handle exception
         }
-
-         return modeltabel;
     }
 
-
-    public static int hitungsemuamitra()
-  {
-    koneksi();
-    int count = 0;
-
-    try {
-
-      // buat object statement yang ambil dari koneksi
-      statement = connection.createStatement();
-
-      // query select
-      String query = "SELECT COUNT(*) FROM vwallmitra";
-
-      // eksekusi query-nya
-      ResultSet resultData = statement.executeQuery(query);
-      
-      // looping pengisian DefaultTableModel
-      resultData.next();
-      count = resultData.getInt(1);
-      
-      // close statement dan connection
-      statement.close();
-      connection.close();
-
-    } catch (Exception e) {
-      e.printStackTrace();
-    }
-    return count;
-  }
-
-  public static DefaultTableModel ambilmitratidakterferifikasi()
-  {
-    koneksi();
-    String[] dataHeader = {"ID Mitra", "Nama", "Email"};
-    DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-
-    try {
-
-      // buat object  yang ambil dari koneksi
-      statement = connection.createStatement();
-
-      // query select
-      String query = "SELECT * FROM vwmitranonverifikasi";
-
-      // eksekusi query-nya
-      ResultSet resultData = statement.executeQuery(query);
-      
-      // looping pengisian DefaultTableModel
-      while( resultData.next() ){
-        Object[] rowData = { resultData.getInt("idMitra"), resultData.getString("namaMitra"), resultData.getString("emailMitra") };
-        tm.addRow(rowData);
-      }
-      
-      // close statement dan connectionion
-      statement.close();
-      connection.close();
-
-    } catch (Exception e) {
-      e.printStackTrace();
-    }
-
-    return tm;
-
-  }
-  
-  public static int hitungmitratidakterverifikasi()
-  {
-    koneksi();
-    int count = 0;
-
-    try {
-
-      // buat object statement yang ambil dari koneksi
-      statement = connection.createStatement();
-
-      // query select
-      String query = "SELECT COUNT(*) FROM vwmitranonverifikasi";
-
-      // eksekusi query-nya
-      ResultSet resultData = statement.executeQuery(query);
-      
-      // looping pengisian DefaultTableModel
-      resultData.next();
-      count = resultData.getInt(1);
-      
-      // close statement dan connectionion
-      statement.close();
-      connection.close();
-
-    } catch (Exception e) {
-      e.printStackTrace();
-    }
-    return count;
-  }
-
-  public static DefaultTableModel ambilmitraterverifikasi()
-  {
-    koneksi();
-    
-    String[] dataHeader = {"ID Mitra", "Nama Mitra", "Email Mitra"};
-    DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-
-    try {
-
-      // buat object statement yang ambil dari koneksi
-      statement = connection.createStatement();
-
-      // query select
-      String query = "SELECT * FROM vwmitraterverifikasi";
-
-      // eksekusi query-nya
-      ResultSet resultData = statement.executeQuery(query);
-      
-      // looping pengisian DefaultTableModel
-      while( resultData.next() ){
-        Object[] rowData = { resultData.getInt("idMitra"), resultData.getString("namaMitra"), resultData.getString("emailMitra") };
-        tm.addRow(rowData);
-      }
-      
-      // close statement dan connectionion
-      statement.close();
-      connection.close();
-
-    } catch (Exception e) {
-      e.printStackTrace();
-    }
-
-    return tm;
-
-  }
-  
-
-    public static int hitungmitraterverifikasi(){
-        koneksi();
-        int hasilhitung = 0;
-        try {
-
-            statement = connection.createStatement();
-            String query = "select count(*) from vwmitraterverifikasi";
-            ResultSet isidata = statement.executeQuery(query);
-
-            isidata.next();
-            hasilhitung = isidata.getInt(1);
-            connection.close();;
-            statement.close();
-        } catch (Exception e) {
-            // TODO: handle exception
+    /** Menjalankan SELECT dan memasukkan hasilnya ke tabel (urutan kolom = urutan SELECT). */
+    private static DefaultTableModel ambilTabel(String[] judulKolom, String sql, Object... parameter) {
+        DefaultTableModel tm = new DefaultTableModel(null, judulKolom);
+        try (Connection con = koneksi();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            isiParameter(ps, parameter);
+            try (ResultSet rs = ps.executeQuery()) {
+                int jumlahKolom = judulKolom.length;
+                while (rs.next()) {
+                    Object[] baris = new Object[jumlahKolom];
+                    for (int i = 0; i < jumlahKolom; i++) {
+                        baris[i] = rs.getObject(i + 1);
+                    }
+                    tm.addRow(baris);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
-        return hasilhitung;
+        return tm;
     }
 
-
-    public static DefaultTableModel ambilsemuasaldomitra()
-    {
-     
-   koneksi();
-   String[] dataHeader = {"ID Saldo Mitra", "ID Mitra", "Nama", "Email", "Saldo"};
-   DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-        
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwsaldomitra";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = { resultData.getInt("idSaldoMitra"), resultData.getInt("idMitra"), resultData.getString("namaMitra"), resultData.getString("emailMitra"), resultData.getInt("saldoMitra") };
-          tm.addRow(rowData);
-       
-
+    /** Menjalankan SELECT yang hasilnya satu angka, misalnya COUNT(*). */
+    private static int ambilAngka(String sql, Object... parameter) {
+        try (Connection con = koneksi();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            isiParameter(ps, parameter);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-    
-    public static boolean verifikasiemailmitra( String email )
-    {
-      koneksi();
-      boolean available = false;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwallmitra WHERE emailMitra = '" + email + "'";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        if ( resultData.getInt(1) == 0){
-          available = true;
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return available;
-    }
-    
-    public static boolean verifikasiakunmitra( String email, String password )
-    {
-      koneksi();
-      boolean available = false;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwallmitra WHERE emailMitra = '" + email + "' AND passwordMitra = '" + password + "'";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        if ( resultData.getInt(1) == 1){
-          available = true;
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return available;
-    }
-  
-    public static int ambildetailsalodmitra( int idMitra )
-    {
-      koneksi();
-  
-      int saldo = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT saldoMitra FROM vwsaldomitra WHERE idMitra = " + idMitra;
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        saldo = resultData.getInt("saldoMitra");
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return saldo;
-  
-    }
-    
-  
-    // Customer static function
-    public static DefaultTableModel ambilpelanggan()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Customer", "Nama Customer", "No HP", "Email"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwcustomer";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idCustomer"), resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getString("emailCustomer")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connection
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static DefaultTableModel ambilpulsakuotpelanggan()
-    {
-        koneksi();
-      String[] dataHeader = {"ID Pulsa Kuota", "ID Customer", "Nama Customer", "No. Hp", "Pulsa", "Kuota"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwpulsakuotacustomer";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idPulsaKuotaCustomer"), resultData.getInt("idCustomer"), resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getInt("pulsaCustomer"), resultData.getInt("kuotaCustomer") + "GB"};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-    
-    public static boolean verifikasinohppelanggan( String noHp )
-    {
-      koneksi();
-      boolean available = false;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwcustomer WHERE nomorHpCustomer = '" + noHp + "'";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        if ( resultData.getInt(1) == 0){
-          available = true;
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return available;
-    }
-  
-    public static boolean verifikasiakunpelanggan( String noHp, String password )
-    {
-      koneksi();
-      boolean available = false;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwcustomer WHERE nomorHpCustomer = '" + noHp + "' AND passwordCustomer = '" + password + "'";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        if ( resultData.getInt(1) == 1){
-          available = true;
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return available;
-    }
-  
-    public static int hitungpelanggan()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwcustomer";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-  
-    // Paket static function
-    public static DefaultTableModel ambilsemuapaket()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Paket", "Nama Paket", "Kuota", "Harga", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwallpaket ORDER BY idPaket DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idPaket"), resultData.getString("namaPaket"), resultData.getInt("kuota") + "GB", "Rp." + resultData.getInt("hargaPaket"), (resultData.getString("statusAktif").toString().equalsIgnoreCase("1")) ? "Aktif" : "Tidak Aktif"};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungsemuapaket()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwallpaket";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel ambilpaketaktif()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Paket", "Nama Paket", "Kuota", "Harga", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwpaketaktif ORDER BY idPaket DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idPaket"), resultData.getString("namaPaket"), resultData.getInt("kuota") + "GB", "Rp." + resultData.getInt("hargaPaket"), "Aktif"};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-    
-    public static DefaultTableModel ambilpaketaktifdaripelanggan()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Paket", "Nama Paket", "Kuota", "Harga"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwpaketaktif ORDER BY idPaket DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idPaket"), resultData.getString("namaPaket"), resultData.getInt("kuota") + "GB", "Rp." + resultData.getInt("hargaPaket")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungpaketaktif()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwpaketaktif";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel ambilpakettidakaktif()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Paket", "Nama Paket", "Kuota", "Harga", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwpaketnonaktif ORDER BY idPaket DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idPaket"), resultData.getString("namaPaket"), resultData.getInt("kuota") + "GB", "Rp." + resultData.getInt("hargaPaket"), "Tidak Aktif"};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungpakettidakaktif()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwpaketnonaktif";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-  
-    // Transaksi Paket function static
-    public static DefaultTableModel ambilsemuatransaksipaket()
-    {
-      koneksi();
-      String[] dataUHeader = {"ID Transaksi Paket", "Customer", "No HP", "Paket", "Kuota", "Harga", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataUHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwalltransaksipaket ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiPaket"), resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getString("namaPaket"), resultData.getInt("kuota") + "GB", "Rp." + resultData.getInt("hargaPaket"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static DefaultTableModel ambilsemuatransaksipaketdaripelanggan( int idCustomer)
-    {
-      koneksi();
-      
-      String[] dataHeader = {"Nama Paket", "Kuota", "Harga", "Waktu Transaksi", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwalltransaksipaket WHERE idCustomer = " + idCustomer + " ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getString("namaPaket"), resultData.getInt("kuota") + "GB", "Rp." + resultData.getInt("hargaPaket"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungsemuatransaksipaket()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwalltransaksipaket";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel selesaikantransaksipaket()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Transaksi Paket", "Nama Customer", "No HP", "Nama Paket", "Kuota", "Harga", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwdonetransaksipaket ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiPaket"), resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getString("namaPaket"), resultData.getInt("kuota") + "GB", "Rp." + resultData.getInt("hargaPaket"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungtransaksipaketselesai()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwdonetransaksipaket";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel undurtransaksipaket()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Transaksi Paket", "Nama Customer", "No HP", "Nama Paket", "Kuota", "Harga", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwpendingtransaksipaket ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiPaket"), resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getString("namaPaket"), resultData.getInt("kuota") + "GB", "Rp." + resultData.getInt("hargaPaket"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungtransaksipaketundur()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwpendingtransaksipaket";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-  
-    // Transaksi Pulsa function static
-    public static DefaultTableModel ambilsemuatraksaksipulsa()
-    {
-      koneksi();
-  
-      String[] dataHeader = {"ID Transaksi Pulsa", "Customer", "No HP", "Pulsa", "Mitra", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwalltransaksipulsa ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiPulsa"), resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getInt("jumlahPulsa"), resultData.getString("namaMitra"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static DefaultTableModel ambilsemuatransaksipulsadaripelanggan( int idCustomer )
-    {
-      koneksi();
-      
-      String[] dataHeader = {"Jumlah Pulsa", "Mitra", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwalltransaksipulsa WHERE idCustomer = " + idCustomer + " ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("jumlahPulsa"), resultData.getString("namaMitra"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return tm;
-    }
-  
-    public static int hitungsemuatransaksipulsa()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwalltransaksipulsa";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel selesaikantransaksipulsa()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Transaksi Pulsa", "Nama Customer", "No HP", "Jumlah Pulsa", "Mitra", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwdonetransaksipulsa ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiPulsa"), resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getInt("jumlahPulsa"), resultData.getString("namaMitra"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return tm;
-  
-    }
-  
-    public static int hitungtransaksipulsaselesai()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwdonetransaksipulsa";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel selesaikantransaksipulsaolehmitra( int idMitra )
-    {
-      koneksi();
-      
-      String[] dataHeader = {"Nama Customer", "No HP", "Jumlah Pulsa", "Waktu"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwdonetransaksipulsa WHERE idMitra = " + idMitra + " ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getInt("jumlahPulsa"),resultData.getString("waktuTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungtransaksipulsaselesaiolehmitra(int idMitra)
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwdonetransaksipulsa WHERE idMitra = " + idMitra;
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel undurtransaksipulsa()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Transaksi Pulsa", "Nama Customer", "No HP", "Jumlah Pulsa", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwpendingtransaksipulsa ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiPulsa"), resultData.getString("namaCustomer"), resultData.getString("nomorHpCustomer"), resultData.getInt("jumlahPulsa"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungtansaksipulsaundur()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwpendingtransaksipulsa";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-  
-    // Transaksi Saldo function static
-    public static DefaultTableModel ambilsemuatransaksisaldo()
-    {
-      koneksi();
-      
-      String[] dataHeader = {"ID Transaksi Saldo", "Nama Mitra", "Jumlah Saldo", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwalltransaksisaldo ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiSaldo"), resultData.getString("namaMitra"), resultData.getInt("jumlahSaldo"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      
-      return tm;
-  
-    }
-  
-    public static DefaultTableModel ambilsemuatransaksisaldoolehmitra( int idMitra )
-    {
-      koneksi();
-      
-      String[] dataHeader = {"Jumlah Saldo", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwalltransaksisaldo WHERE idMitra = " + idMitra + " ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("jumlahSaldo"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungsemuatransaksisaldo()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwalltransaksisaldo";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel selesaikantransaksisaldo()
-    {
-      koneksi();
-      String[] dataHeader = {"ID Transaksi Saldo", "Nama Mitra", "Jumlah Saldo", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwdonetransaksisaldo ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiSaldo"), resultData.getString("namaMitra"), resultData.getInt("jumlahSaldo"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungtransaksisaldoselesai()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwdonetransaksisaldo";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-    public static DefaultTableModel undurtransaksisaldo()
-    {
-      koneksi();
-      String[] dataHeader = {"ID Transaksi Saldo", "Nama Mitra", "Jumlah Saldo", "Waktu", "Status"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwpendingtransaksisaldo ORDER BY waktuTransaksi DESC";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = {resultData.getInt("idTransaksiSaldo"), resultData.getString("namaMitra"), resultData.getInt("jumlahSaldo"), resultData.getString("waktuTransaksi"), resultData.getString("statusTransaksi")};
-          tm.addRow(rowData);
-        }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
-    }
-  
-    public static int hitungtransaksisaldoundur()
-    {
-      koneksi();
-      int count = 0;
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT COUNT(*) FROM vwpendingtransaksisaldo";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        count = resultData.getInt(1);
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return count;
-    }
-  
-  
-    // Detail get Data
-    public static Object[] ambildetailmitra( int idMitra )
-    {
-      koneksi();
-  
-      Object rowData[] = new Object[3];
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwallmitra WHERE idMitra = " + idMitra;
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        rowData[0] = resultData.getInt("idMitra");
-        rowData[1] = resultData.getString("namaMitra");
-        rowData[2] = resultData.getString("emailMitra");
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return rowData;
-  
-    }
-    
-    public static Object[] ambildetailpelanggan( int idCustomer )
-    {
-      koneksi();
-  
-      Object rowData[] = new Object[4];
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwcustomer WHERE idCustomer = " + idCustomer;
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        rowData[0] = resultData.getInt("idCustomer");
-        rowData[1] = resultData.getString("namaCustomer");
-        rowData[2] = resultData.getString("nomorHpCustomer");
-        rowData[3] = resultData.getString("emailCustomer");
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return rowData;
-  
-    }
-    
-    public static Object[] ambildetailpulsakuotapelanggan( int idCustomer )
-    {
-      koneksi();
-  
-      Object[] pulsaKuota = new Object[2];
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT pulsaCustomer, kuotaCustomer FROM vwpulsakuotacustomer WHERE idCustomer = " + idCustomer;
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        pulsaKuota[0] = resultData.getInt("pulsaCustomer");
-        pulsaKuota[1] = resultData.getInt("kuotaCustomer");
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-      return pulsaKuota;
-    }
-  
-    public static Object[] aambildetailpaket( int idPaket )
-    {
-      koneksi();
-  
-      Object[] rowData = new Object[6];
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM tblpaket WHERE idPaket = " + idPaket;
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        resultData.next();
-        rowData[0] = resultData.getInt("idPaket");
-        rowData[1] = resultData.getString("namaPaket");
-        rowData[2] = resultData.getString("deskripsiPaket");
-        rowData[3] = resultData.getInt("kuota");
-        rowData[4] = resultData.getInt("hargaPaket");
-        rowData[5] = resultData.getString("statusAktif");
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return rowData;
-  
+        return 0;
     }
 
-
-
-
-    public static DefaultTableModel carisemuasaldomitra(String katakunci)
-    {
-      koneksi();
-  
-      String[] dataHeader = {"ID Saldo Mitra", "ID Mitra", "Nama", "Email", "Saldo"};
-      DefaultTableModel tm = new DefaultTableModel(null, dataHeader);
-  
-      try {
-  
-        // buat object statement yang ambil dari koneksi
-        statement = connection.createStatement();
-  
-        // query select
-        String query = "SELECT * FROM vwsaldomitra WHERE namaMitra LIKE '%" + katakunci + "%' OR emailMitra LIKE '%" + katakunci + "%' OR saldoMitra LIKE '%" + katakunci + "%'";
-  
-        // eksekusi query-nya
-        ResultSet resultData = statement.executeQuery(query);
-        
-        // looping pengisian DefaultTableModel
-        while( resultData.next() ){
-          Object[] rowData = { resultData.getInt("idSaldoMitra"), resultData.getInt("idMitra"), resultData.getString("namaMitra"), resultData.getString("emailMitra"), resultData.getInt("saldoMitra") };
-          tm.addRow(rowData);
+    /** Menjalankan SELECT satu baris dan mengembalikan isinya, atau null jika tidak ada. */
+    private static Object[] ambilSatuBaris(String sql, Object... parameter) {
+        try (Connection con = koneksi();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            isiParameter(ps, parameter);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    int n = rs.getMetaData().getColumnCount();
+                    Object[] baris = new Object[n];
+                    for (int i = 0; i < n; i++) {
+                        baris[i] = rs.getObject(i + 1);
+                    }
+                    return baris;
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
-        
-        // close statement dan connectionion
-        statement.close();
-        connection.close();
-  
-      } catch (Exception e) {
-        e.printStackTrace();
-      }
-  
-      return tm;
-  
+        return null;
     }
-    
 
+    /** Menjalankan INSERT / UPDATE / DELETE. Mengembalikan jumlah baris yang berubah (-1 jika error). */
+    private static int ubahData(String sql, Object... parameter) {
+        try (Connection con = koneksi();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            isiParameter(ps, parameter);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return -1;
+        }
+    }
 
+    /** Mengubah kata kunci pencarian menjadi pola LIKE, misalnya "dan" -> "%dan%". */
+    private static String pola(String kataKunci) {
+        return "%" + (kataKunci == null ? "" : kataKunci.trim()) + "%";
+    }
 
+    // =====================================================================
+    // LOGIN & DAFTAR
+    // =====================================================================
+
+    /** Mengembalikan idCustomer jika no HP dan password cocok, atau null jika salah. */
+    public static Integer loginpelanggan(String noHp, String password) {
+        Object[] hasil = ambilSatuBaris(
+            "SELECT idCustomer FROM vwcustomer WHERE nomorHpCustomer = ? AND passwordCustomer = ?",
+            noHp, password);
+        return hasil == null ? null : ((Number) hasil[0]).intValue();
+    }
+
+    /** Mengembalikan {idMitra, statusVerifikasi} jika email dan password cocok, atau null. */
+    public static Object[] loginmitra(String email, String password) {
+        Object[] hasil = ambilSatuBaris(
+            "SELECT idMitra, statusVerifikasi FROM vwallmitra WHERE emailMitra = ? AND passwordMitra = ?",
+            email, password);
+        if (hasil == null) {
+            return null;
+        }
+        return new Object[] { ((Number) hasil[0]).intValue(), String.valueOf(hasil[1]) };
+    }
+
+    public static boolean loginadmin(String username, String password) {
+        return ADMIN_USERNAME.equals(username) && ADMIN_PASSWORD.equals(password);
+    }
+
+    public static int daftarpelanggan(String nama, String noHp, String password) {
+        // cek ke tabel asli (bukan view) karena nomor HP unik untuk semua akun, termasuk yang dihapus
+        if (ambilAngka("SELECT COUNT(*) FROM tblcustomer WHERE nomorHpCustomer = ?", noHp) > 0) {
+            return SUDAH_DIPAKAI;
+        }
+        int hasil = ubahData(
+            "INSERT INTO tblcustomer (namaCustomer, nomorHpCustomer, passwordCustomer, emailCustomer, statusAktif) "
+            + "VALUES (?, ?, ?, NULL, '1')",
+            nama, noHp, password);
+        // trigger insertpulsakuotacustomer otomatis membuat saldo pulsa & kuota = 0
+        return hasil == 1 ? BERHASIL : GAGAL;
+    }
+
+    public static int daftarmitra(String nama, String email, String password) {
+        if (ambilAngka("SELECT COUNT(*) FROM tblmitra WHERE emailMitra = ?", email) > 0) {
+            return SUDAH_DIPAKAI;
+        }
+        int hasil = ubahData(
+            "INSERT INTO tblmitra (namaMitra, emailMitra, passwordMitra, statusVerifikasi, statusAktif) "
+            + "VALUES (?, ?, ?, '0', '1')",
+            nama, email, password);
+        // trigger insertsaldomitra otomatis membuat saldo mitra = 0
+        return hasil == 1 ? BERHASIL : GAGAL;
+    }
+
+    // =====================================================================
+    // ADMIN - BERANDA (angka ringkasan)
+    // =====================================================================
+
+    public static int hitungmitraterverifikasi() {
+        return ambilAngka("SELECT COUNT(*) FROM vwmitraterverifikasi");
+    }
+
+    public static int hitungmitratidakterverifikasi() {
+        return ambilAngka("SELECT COUNT(*) FROM vwmitranonverifikasi");
+    }
+
+    public static int hitungpelanggan() {
+        return ambilAngka("SELECT COUNT(*) FROM vwcustomer");
+    }
+
+    public static int hitungtransaksipulsaselesai() {
+        return ambilAngka("SELECT COUNT(*) FROM vwdonetransaksipulsa");
+    }
+
+    public static int hitungtransaksipaketselesai() {
+        return ambilAngka("SELECT COUNT(*) FROM vwdonetransaksipaket");
+    }
+
+    public static int hitungtransaksisaldoundur() {
+        return ambilAngka("SELECT COUNT(*) FROM vwpendingtransaksisaldo");
+    }
+
+    // =====================================================================
+    // ADMIN - DATA MITRA & CUSTOMER
+    // =====================================================================
+
+    /** Kolom 0 = idSaldoMitra, kolom 1 = idMitra (disembunyikan di tabel). */
+    public static DefaultTableModel ambilsemuasaldomitra(String kataKunci) {
+        return ambilTabel(
+            new String[] {"ID Saldo Mitra", "ID Mitra", "Nama", "Email", "Saldo"},
+            "SELECT idSaldoMitra, idMitra, namaMitra, emailMitra, saldoMitra FROM vwsaldomitra "
+            + "WHERE namaMitra LIKE ? OR emailMitra LIKE ? ORDER BY namaMitra",
+            pola(kataKunci), pola(kataKunci));
+    }
+
+    public static DefaultTableModel ambilsemuasaldomitra() {
+        return ambilsemuasaldomitra("");
+    }
+
+    /** Hapus = menonaktifkan (statusAktif '0'), supaya riwayat transaksinya tetap ada. */
+    public static boolean hapusmitra(int idMitra) {
+        return ubahData("UPDATE tblmitra SET statusAktif = '0' WHERE idMitra = ?", idMitra) == 1;
+    }
+
+    /** Kolom 0 = idPulsaKuotaCustomer, kolom 1 = idCustomer (disembunyikan di tabel). */
+    public static DefaultTableModel ambilpulsakuotapelanggan(String kataKunci) {
+        return ambilTabel(
+            new String[] {"ID", "ID Customer", "Nama", "No HP", "Pulsa", "Kuota (GB)"},
+            "SELECT idPulsaKuotaCustomer, idCustomer, namaCustomer, nomorHpCustomer, pulsaCustomer, kuotaCustomer "
+            + "FROM vwpulsakuotacustomer WHERE namaCustomer LIKE ? OR nomorHpCustomer LIKE ? ORDER BY namaCustomer",
+            pola(kataKunci), pola(kataKunci));
+    }
+
+    public static boolean hapuspelanggan(int idCustomer) {
+        return ubahData("UPDATE tblcustomer SET statusAktif = '0' WHERE idCustomer = ?", idCustomer) == 1;
+    }
+
+    // =====================================================================
+    // ADMIN - PAKET
+    // =====================================================================
+
+    /** filter: "all", "active", atau "nonactive" (sama dengan nilai radio button). */
+    public static DefaultTableModel ambilpaket(String filter, String kataKunci) {
+        String syaratStatus = "";
+        if ("active".equals(filter)) {
+            syaratStatus = " AND statusAktif = '1'";
+        } else if ("nonactive".equals(filter)) {
+            syaratStatus = " AND statusAktif = '0'";
+        }
+        return ambilTabel(
+            new String[] {"ID", "Nama Paket", "Kuota (GB)", "Harga", "Status"},
+            "SELECT idPaket, namaPaket, kuota, hargaPaket, "
+            + "IF(statusAktif = '1', 'Aktif', 'Tidak Aktif') FROM tblpaket "
+            + "WHERE namaPaket LIKE ?" + syaratStatus + " ORDER BY idPaket DESC",
+            pola(kataKunci));
+    }
+
+    /** Paket aktif untuk dibeli pelanggan. */
+    public static DefaultTableModel ambilpaketaktif() {
+        return ambilTabel(
+            new String[] {"ID", "Nama Paket", "Kuota (GB)", "Harga"},
+            "SELECT idPaket, namaPaket, kuota, hargaPaket FROM vwpaketaktif ORDER BY hargaPaket");
+    }
+
+    /** {idPaket, namaPaket, deskripsiPaket, kuota, hargaPaket, statusAktif} atau null. */
+    public static Object[] ambildetailpaket(int idPaket) {
+        return ambilSatuBaris(
+            "SELECT idPaket, namaPaket, deskripsiPaket, kuota, hargaPaket, statusAktif FROM tblpaket WHERE idPaket = ?",
+            idPaket);
+    }
+
+    public static boolean tambahpaket(String nama, String deskripsi, int kuota, int harga, boolean aktif) {
+        return ubahData(
+            "INSERT INTO tblpaket (namaPaket, deskripsiPaket, kuota, hargaPaket, statusAktif) VALUES (?, ?, ?, ?, ?)",
+            nama, deskripsi, kuota, harga, aktif ? "1" : "0") == 1;
+    }
+
+    public static boolean ubahpaket(int idPaket, String nama, String deskripsi, int kuota, int harga, boolean aktif) {
+        return ubahData(
+            "UPDATE tblpaket SET namaPaket = ?, deskripsiPaket = ?, kuota = ?, hargaPaket = ?, statusAktif = ? WHERE idPaket = ?",
+            nama, deskripsi, kuota, harga, aktif ? "1" : "0", idPaket) >= 0;
+    }
+
+    // =====================================================================
+    // ADMIN - REQUEST SALDO & CALON MITRA
+    // =====================================================================
+
+    public static DefaultTableModel ambiltransaksisaldopending(String kataKunci) {
+        return ambilTabel(
+            new String[] {"ID", "ID Mitra", "Nama Mitra", "Jumlah", "Waktu"},
+            "SELECT idTransaksiSaldo, idMitra, namaMitra, jumlahSaldo, waktuTransaksi FROM vwpendingtransaksisaldo "
+            + "WHERE namaMitra LIKE ? ORDER BY waktuTransaksi DESC",
+            pola(kataKunci));
+    }
+
+    public static DefaultTableModel ambiltransaksisaldoselesai(String kataKunci) {
+        return ambilTabel(
+            new String[] {"ID", "ID Mitra", "Nama Mitra", "Jumlah", "Waktu"},
+            "SELECT idTransaksiSaldo, idMitra, namaMitra, jumlahSaldo, waktuTransaksi FROM vwdonetransaksisaldo "
+            + "WHERE namaMitra LIKE ? ORDER BY waktuTransaksi DESC",
+            pola(kataKunci));
+    }
+
+    /** Menyetujui request saldo. Saldo mitra bertambah lewat trigger updateSaldoMitra. */
+    public static int setujuisaldo(int idTransaksiSaldo) {
+        int hasil = ubahData(
+            "UPDATE tbltransaksisaldo SET statusTransaksi = 'selesai' WHERE idTransaksiSaldo = ? AND statusTransaksi = 'diproses'",
+            idTransaksiSaldo);
+        if (hasil == 1) return BERHASIL;
+        if (hasil == 0) return SUDAH_DIPROSES;
+        return GAGAL;
+    }
+
+    public static DefaultTableModel ambilmitratidakterverifikasi(String kataKunci) {
+        return ambilTabel(
+            new String[] {"ID Mitra", "Nama", "Email"},
+            "SELECT idMitra, namaMitra, emailMitra FROM vwmitranonverifikasi "
+            + "WHERE namaMitra LIKE ? OR emailMitra LIKE ? ORDER BY idMitra",
+            pola(kataKunci), pola(kataKunci));
+    }
+
+    public static boolean setujuimitra(int idMitra) {
+        return ubahData("UPDATE tblmitra SET statusVerifikasi = '1' WHERE idMitra = ?", idMitra) == 1;
+    }
+
+    // =====================================================================
+    // ADMIN - SEMUA TRANSAKSI
+    // =====================================================================
+
+    public static DefaultTableModel ambilsemuatransaksipulsa(String kataKunci) {
+        return ambilTabel(
+            new String[] {"ID", "Customer", "No HP", "Jumlah Pulsa", "Mitra", "Waktu", "Status"},
+            "SELECT idTransaksiPulsa, namaCustomer, nomorHpCustomer, jumlahPulsa, IFNULL(namaMitra, '-'), "
+            + "waktuTransaksi, statusTransaksi FROM vwalltransaksipulsa "
+            + "WHERE namaCustomer LIKE ? OR nomorHpCustomer LIKE ? OR IFNULL(namaMitra, '') LIKE ? "
+            + "ORDER BY waktuTransaksi DESC",
+            pola(kataKunci), pola(kataKunci), pola(kataKunci));
+    }
+
+    public static DefaultTableModel ambilsemuatransaksipaket(String kataKunci) {
+        return ambilTabel(
+            new String[] {"ID", "Customer", "No HP", "Paket", "Kuota (GB)", "Harga", "Waktu", "Status"},
+            "SELECT idTransaksiPaket, namaCustomer, nomorHpCustomer, namaPaket, kuota, hargaPaket, "
+            + "waktuTransaksi, statusTransaksi FROM vwalltransaksipaket "
+            + "WHERE namaCustomer LIKE ? OR nomorHpCustomer LIKE ? OR namaPaket LIKE ? "
+            + "ORDER BY waktuTransaksi DESC",
+            pola(kataKunci), pola(kataKunci), pola(kataKunci));
+    }
+
+    // =====================================================================
+    // MITRA
+    // =====================================================================
+
+    public static String ambilnamamitra(int idMitra) {
+        Object[] hasil = ambilSatuBaris("SELECT namaMitra FROM tblmitra WHERE idMitra = ?", idMitra);
+        return hasil == null ? "-" : String.valueOf(hasil[0]);
+    }
+
+    public static int ambilsaldomitra(int idMitra) {
+        return ambilAngka("SELECT saldoMitra FROM tblsaldomitra WHERE idMitra = ?", idMitra);
+    }
+
+    public static int hitungpelayananmitra(int idMitra) {
+        return ambilAngka("SELECT COUNT(*) FROM vwdonetransaksipulsa WHERE idMitra = ?", idMitra);
+    }
+
+    public static int hitungrequestpulsapending() {
+        return ambilAngka("SELECT COUNT(*) FROM vwpendingtransaksipulsa");
+    }
+
+    public static DefaultTableModel ambilrequestsaldomitra(int idMitra) {
+        return ambilTabel(
+            new String[] {"ID", "Jumlah", "Waktu", "Status"},
+            "SELECT idTransaksiSaldo, jumlahSaldo, waktuTransaksi, statusTransaksi FROM vwalltransaksisaldo "
+            + "WHERE idMitra = ? ORDER BY waktuTransaksi DESC",
+            idMitra);
+    }
+
+    public static int requestsaldo(int idMitra, int jumlah) {
+        if (ambilsaldomitra(idMitra) > BATAS_REQUEST_SALDO) {
+            return SALDO_TIDAK_CUKUP; // saldo masih di atas batas, belum boleh request
+        }
+        if (ambilAngka("SELECT COUNT(*) FROM vwpendingtransaksisaldo WHERE idMitra = ?", idMitra) > 0) {
+            return SUDAH_DIPROSES;   // masih ada request yang menunggu persetujuan admin
+        }
+        int hasil = ubahData(
+            "INSERT INTO tbltransaksisaldo (idMitra, jumlahSaldo, statusTransaksi, statusAktif) VALUES (?, ?, 'diproses', '1')",
+            idMitra, jumlah);
+        return hasil == 1 ? BERHASIL : GAGAL;
+    }
+
+    public static DefaultTableModel ambilrequestpulsapending() {
+        return ambilTabel(
+            new String[] {"ID", "Customer", "No HP", "Jumlah Pulsa", "Waktu"},
+            "SELECT idTransaksiPulsa, namaCustomer, nomorHpCustomer, jumlahPulsa, waktuTransaksi "
+            + "FROM vwpendingtransaksipulsa ORDER BY waktuTransaksi");
+    }
+
+    /**
+     * Mitra mengisi pulsa pelanggan.
+     * Semua langkah dibungkus satu transaksi database: kalau satu gagal, semua dibatalkan.
+     * 1. kunci saldo mitra & cek cukup
+     * 2. ubah transaksi pulsa jadi 'selesai' (trigger menambah pulsa pelanggan)
+     * 3. kurangi saldo mitra
+     */
+    public static int isipulsa(int idMitra, int idTransaksiPulsa) {
+        try (Connection con = koneksi()) {
+            con.setAutoCommit(false);
+            try {
+                int jumlah;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT jumlahPulsa FROM tbltransaksipulsa WHERE idTransaksiPulsa = ? AND statusTransaksi = 'diproses' FOR UPDATE")) {
+                    ps.setInt(1, idTransaksiPulsa);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) { con.rollback(); return SUDAH_DIPROSES; }
+                        jumlah = rs.getInt(1);
+                    }
+                }
+                int saldo;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT saldoMitra FROM tblsaldomitra WHERE idMitra = ? FOR UPDATE")) {
+                    ps.setInt(1, idMitra);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) { con.rollback(); return GAGAL; }
+                        saldo = rs.getInt(1);
+                    }
+                }
+                if (saldo < jumlah) { con.rollback(); return SALDO_TIDAK_CUKUP; }
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE tbltransaksipulsa SET idMitra = ?, statusTransaksi = 'selesai' WHERE idTransaksiPulsa = ?")) {
+                    ps.setInt(1, idMitra);
+                    ps.setInt(2, idTransaksiPulsa);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE tblsaldomitra SET saldoMitra = saldoMitra - ? WHERE idMitra = ?")) {
+                    ps.setInt(1, jumlah);
+                    ps.setInt(2, idMitra);
+                    ps.executeUpdate();
+                }
+                con.commit();
+                return BERHASIL;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return GAGAL;
+        }
+    }
+
+    public static DefaultTableModel ambiltransaksipulsamitra(int idMitra) {
+        return ambilTabel(
+            new String[] {"ID", "Customer", "No HP", "Jumlah Pulsa", "Waktu"},
+            "SELECT idTransaksiPulsa, namaCustomer, nomorHpCustomer, jumlahPulsa, waktuTransaksi "
+            + "FROM vwdonetransaksipulsa WHERE idMitra = ? ORDER BY waktuTransaksi DESC",
+            idMitra);
+    }
+
+    // =====================================================================
+    // PELANGGAN
+    // =====================================================================
+
+    /** {namaCustomer, nomorHpCustomer, emailCustomer} atau null. */
+    public static Object[] ambildetailpelanggan(int idCustomer) {
+        return ambilSatuBaris(
+            "SELECT namaCustomer, nomorHpCustomer, emailCustomer FROM tblcustomer WHERE idCustomer = ?",
+            idCustomer);
+    }
+
+    /** {pulsa, kuota}. */
+    public static int[] ambilpulsakuota(int idCustomer) {
+        Object[] hasil = ambilSatuBaris(
+            "SELECT pulsaCustomer, kuotaCustomer FROM tblpulsakuotacustomer WHERE idCustomer = ?",
+            idCustomer);
+        if (hasil == null) return new int[] {0, 0};
+        return new int[] {((Number) hasil[0]).intValue(), ((Number) hasil[1]).intValue()};
+    }
+
+    /** Pelanggan membeli pulsa: transaksi dibuat 'diproses' dan menunggu diisi mitra. */
+    public static boolean belipulsa(int idCustomer, int jumlah) {
+        return ubahData(
+            "INSERT INTO tbltransaksipulsa (idCustomer, jumlahPulsa, idMitra, statusTransaksi, statusAktif) "
+            + "VALUES (?, ?, NULL, 'diproses', '1')",
+            idCustomer, jumlah) == 1;
+    }
+
+    /**
+     * Pelanggan membeli paket kuota memakai pulsanya.
+     * Pulsa berkurang sebesar harga paket, kuota bertambah, transaksi langsung 'selesai'.
+     */
+    public static int belipaket(int idCustomer, int idPaket) {
+        try (Connection con = koneksi()) {
+            con.setAutoCommit(false);
+            try {
+                int harga, kuota;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT hargaPaket, kuota FROM tblpaket WHERE idPaket = ? AND statusAktif = '1'")) {
+                    ps.setInt(1, idPaket);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) { con.rollback(); return GAGAL; }
+                        harga = rs.getInt(1);
+                        kuota = rs.getInt(2);
+                    }
+                }
+                int pulsa;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT pulsaCustomer FROM tblpulsakuotacustomer WHERE idCustomer = ? FOR UPDATE")) {
+                    ps.setInt(1, idCustomer);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) { con.rollback(); return GAGAL; }
+                        pulsa = rs.getInt(1);
+                    }
+                }
+                if (pulsa < harga) { con.rollback(); return SALDO_TIDAK_CUKUP; }
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE tblpulsakuotacustomer SET pulsaCustomer = pulsaCustomer - ?, kuotaCustomer = kuotaCustomer + ? WHERE idCustomer = ?")) {
+                    ps.setInt(1, harga);
+                    ps.setInt(2, kuota);
+                    ps.setInt(3, idCustomer);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO tbltransaksipaket (idCustomer, idPaket, statusTransaksi, statusAktif) VALUES (?, ?, 'selesai', '1')")) {
+                    ps.setInt(1, idCustomer);
+                    ps.setInt(2, idPaket);
+                    ps.executeUpdate();
+                }
+                con.commit();
+                return BERHASIL;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return GAGAL;
+        }
+    }
+
+    public static DefaultTableModel ambiltransaksipulsapelanggan(int idCustomer) {
+        return ambilTabel(
+            new String[] {"ID", "Pulsa", "Mitra", "Waktu", "Status"},
+            "SELECT idTransaksiPulsa, jumlahPulsa, IFNULL(namaMitra, '-'), waktuTransaksi, statusTransaksi "
+            + "FROM vwalltransaksipulsa WHERE idCustomer = ? ORDER BY waktuTransaksi DESC",
+            idCustomer);
+    }
+
+    public static DefaultTableModel ambiltransaksipaketpelanggan(int idCustomer) {
+        return ambilTabel(
+            new String[] {"ID", "Paket", "Kuota (GB)", "Harga", "Waktu", "Status"},
+            "SELECT idTransaksiPaket, namaPaket, kuota, hargaPaket, waktuTransaksi, statusTransaksi "
+            + "FROM vwalltransaksipaket WHERE idCustomer = ? ORDER BY waktuTransaksi DESC",
+            idCustomer);
+    }
+
+    public static int ubahakunpelanggan(int idCustomer, String nama, String email) {
+        String emailFinal = (email == null || email.trim().isEmpty()) ? null : email.trim();
+        if (emailFinal != null && ambilAngka(
+                "SELECT COUNT(*) FROM tblcustomer WHERE emailCustomer = ? AND idCustomer <> ?",
+                emailFinal, idCustomer) > 0) {
+            return SUDAH_DIPAKAI;
+        }
+        int hasil = ubahData(
+            "UPDATE tblcustomer SET namaCustomer = ?, emailCustomer = ? WHERE idCustomer = ?",
+            nama, emailFinal, idCustomer);
+        return hasil >= 0 ? BERHASIL : GAGAL;
+    }
 }

@@ -29,4 +29,26 @@ public class cTable extends JTable {
     return false;
   }
   
+
+  /** Menyembunyikan kolom (misalnya kolom ID) tanpa menghapus datanya. */
+  public void sembunyikanKolom(int... indeksKolom)
+  {
+    for (int i : indeksKolom) {
+      if (i < getColumnModel().getColumnCount()) {
+        getColumnModel().getColumn(i).setMinWidth(0);
+        getColumnModel().getColumn(i).setMaxWidth(0);
+        getColumnModel().getColumn(i).setWidth(0);
+      }
+    }
+  }
+
+  /** Nilai kolom tertentu dari baris yang dipilih, atau null jika belum ada baris dipilih. */
+  public Object nilaiTerpilih(int kolom)
+  {
+    int baris = getSelectedRow();
+    if (baris < 0) {
+      return null;
+    }
+    return getModel().getValueAt(convertRowIndexToModel(baris), kolom);
+  }
 }

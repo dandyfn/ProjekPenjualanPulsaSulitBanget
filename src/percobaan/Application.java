@@ -1,4 +1,4 @@
-package com.program;
+package percobaan;
 
 
 import com.templates.cStartframe2;
